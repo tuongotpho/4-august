@@ -1,4 +1,4 @@
-// Các app qua cổng (5 app của 4.August + app riêng the-visa). duongDan = đường dẫn con dưới cổng (vercel.json chuyển tiếp sang diaChiGoc).
+// Các app qua cổng (5 app của 4.August + the-visa + kênh YouTube). duongDan = đường dẫn con dưới cổng (vercel.json chuyển tiếp sang diaChiGoc).
 // mau = màu nhận diện (giữ đúng màu chủ đạo app đang dùng — chốt 24/10/2026, báo cáo F:\AI\08-…).
 
 export interface AppCon {
@@ -10,7 +10,8 @@ export interface AppCon {
   /** Đường dẫn icon riêng của app (trong public/icons/) */
   icon?: string
   duongDan: string
-  diaChiGoc: string
+  /** Địa chỉ Vercel cũ của app (vercel.json chuyển tiếp); app mới chỉ có trên Firebase thì bỏ trống */
+  diaChiGoc?: string
   /** Địa chỉ Kết nối AI khi app đã chuyển sang Firebase (cùng tên miền với cổng); chưa có thì dùng diaChiGoc + '/mcp' */
   mcp?: string
   /** Trong "cài đặt riêng" của app có gì (mở bằng duongDan + ?cai-dat) */
@@ -102,5 +103,17 @@ export const DS_APP: AppCon[] = [
     diaChiGoc: 'https://the-visa-lethanh.vercel.app',
     mcp: 'https://app-by-lethanh.web.app/the-visa/mcp',
     caiDat: 'Tải sao kê PDF, các kỳ đã lưu, đổi nhóm giao dịch, Kết nối AI (MCP)',
+  },
+  {
+    // App thứ 7 (28/11/2026): chỉ có trên Firebase, không có Kết nối AI. Dữ liệu do tools/xuat_kenh.py của dự án video đẩy lên.
+    ma: 'kenh-youtube',
+    ten: 'Kênh YouTube',
+    moTa: 'The Ancient You: số liệu, lịch đăng, đề tài, sản xuất',
+    kyHieu: 'YT',
+    mau: '#b45309',
+    icon: './icons/kenh-youtube.svg',
+    duongDan: '/kenh-youtube/',
+    caiDat: 'Cách cập nhật dữ liệu từ máy (python tools/xuat_kenh.py --day)',
+    manifest: 'manifest.webmanifest',
   },
 ]

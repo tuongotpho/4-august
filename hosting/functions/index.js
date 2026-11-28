@@ -55,6 +55,12 @@ const APP = {
       ALLOWED_EMAILS: 'vietthanh228@gmail.com',
     },
   },
+  kenhyoutube: {
+    // Kênh YouTube "The Ancient You": GET /api/du-lieu (vé đăng nhập + email dưới đây), POST /api/day (mã KENH_YT_KHOA, máy người dùng đẩy lên).
+    // Dữ liệu ở bucket dưới kenh-youtube/ — luật Storage chỉ mở users/<uid>/ cho trình duyệt nên chỉ máy chủ đọc ghi được.
+    tienTo: '/kenh-youtube', biMat: ['KENH_YT_KHOA'],
+    env: { KENH_YT_BUCKET: 'hoadon-npsc', KENH_YT_EMAIL: 'vietthanh228@gmail.com' },
+  },
 }
 
 const daNap = {}
@@ -100,6 +106,7 @@ export const quyphong = ham('quyphong')
 export const antoan = ham('antoan')
 export const tuongotsi = ham('tuongotsi')
 export const thevisa = ham('thevisa')
+export const kenhyoutube = ham('kenhyoutube')
 
 // ---------- Lịch chạy (thay Vercel Cron) ----------
 async function chayLich(ma, duong) {

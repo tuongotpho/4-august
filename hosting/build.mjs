@@ -1,6 +1,6 @@
 // Dựng bản đưa lên Firebase (site app-by-lethanh.web.app): trang cổng ở "/", mỗi app ở /<đường dẫn>/, máy chủ của app gói vào functions/lib.
 // Chạy (ở F:\AI\4.August):  npm --prefix hosting ci   (lần đầu)  rồi  node hosting/build.mjs [mã app…]
-//   không ghi mã app = dựng cả cổng + 6 app; ghi mã (vd: node hosting/build.mjs hoadon) = chỉ dựng app đó, giữ nguyên phần còn lại
+//   không ghi mã app = dựng cả cổng + 7 app; ghi mã (vd: node hosting/build.mjs hoadon) = chỉ dựng app đó, giữ nguyên phần còn lại
 // Rồi:  cd hosting && firebase deploy --only hosting:app-by-lethanh,functions:lethanh --project app-from-ai
 // Mỗi app vẫn build bằng chính lệnh "npm run build" của nó (kèm kiểm kiểu) — không đổi cách build của app.
 import { execSync } from 'node:child_process'
@@ -42,6 +42,8 @@ const APP = [
     },
   },
   { ma: 'thevisa', thuMuc: 'apps/the-visa', duong: 'the-visa', mayChu: 'api/_lib/tatCa.ts' },
+  // Kênh YouTube (28/11/2026): dữ liệu do máy người dùng đẩy lên, chỉ đọc được sau đăng nhập (server/web.ts)
+  { ma: 'kenhyoutube', thuMuc: 'apps/kenh-youtube', duong: 'kenh-youtube', mayChu: 'server/web.ts', manifest: 'manifest.webmanifest' },
 ]
 
 const chay = (lenh, cwd, env = {}) => {

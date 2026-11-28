@@ -163,7 +163,7 @@ function CaiDat({ user }: { user: User }) {
 
 function CaiDatApp({ a }: { a: AppCon }) {
   const [daChep, setDaChep] = useState(false)
-  const mcp = a.mcp ?? `${a.diaChiGoc}/mcp`
+  const mcp = a.mcp ?? (a.diaChiGoc ? `${a.diaChiGoc}/mcp` : null)
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" style={{ borderLeft: `4px solid ${a.mau}` }}>
       <div className="flex flex-wrap items-center gap-3">
@@ -180,7 +180,7 @@ function CaiDatApp({ a }: { a: AppCon }) {
           Mở cài đặt riêng →
         </a>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+      {mcp && <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-slate-500">Kết nối AI:</span>
         <code className="rounded bg-slate-100 px-2 py-0.5 text-xs">{mcp}</code>
         <button
@@ -189,7 +189,7 @@ function CaiDatApp({ a }: { a: AppCon }) {
         >
           {daChep ? 'Đã chép ✓' : 'Chép'}
         </button>
-      </div>
+      </div>}
     </section>
   )
 }

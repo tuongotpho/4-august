@@ -1,4 +1,4 @@
-# 4.August — app chung gom 6 app cá nhân
+# 4.August — app chung gom 7 app cá nhân
 
 > Đọc hết file này trước khi làm. Phương án ban đầu (5 app) đã CHỐT ngày 24/10/2026 (`F:\AI\4.August\bao-cao\01-BAO-CAO-WEB-TONG-QUAN-LY.md`, `F:\AI\4.August\bao-cao\02-BAO-CAO-CHOT-GOM-5-APP.md`), sau đó mở rộng thêm app thứ 6 (`the-visa`) ngày 30/10/2026 và chuyển sang Firebase Hosting (`https://app-by-lethanh.web.app`) ngày 31/10/2026. Đừng bàn lại từ đầu, cứ làm tiếp theo mục "Tiến độ".
 >
@@ -49,6 +49,8 @@ Chỗ nào chưa kiểm được thì ghi rõ vào "Tiến độ", không tuyên
 - Gói Firebase của `app-from-ai` (nhiều khả năng Blaze) và cảnh báo ngân sách — **người dùng kiểm trên Console**.
 
 ## Tiến độ (cập nhật cuối mỗi đợt, mới nhất ở trên)
+
+- 28/11/2026 — **App thứ 7 "Kênh YouTube" ở `/kenh-youtube/`** (`apps/kenh-youtube`, báo cáo `bao-cao/27-…`). Theo dõi kênh The Ancient You: số liệu từng video (Data + Analytics), lịch T4+T7 02:00 VN + ô trống kế tiếp, 50 đề tài, sản xuất từng thư mục `NN_*`, báo cáo. **Dữ liệu không nằm trong public/**: máy người dùng chạy `F:\AI\18.Claude_VIDEO_ytb\tools\xuat_kenh.py --day` → POST `/kenh-youtube/api/day` (mã `KENH_YT_KHOA`, Secret Manager + `%LOCALAPPDATA%\pH-kenh-youtube\khoa.txt`) → Storage `hoadon-npsc/kenh-youtube/` (chỉ máy chủ đọc); trang đọc GET `/api/du-lieu` cần vé Firebase + email `KENH_YT_EMAIL`. Video tải lên trước 01/11/2026 (video gia đình) bị loại ở cả máy và máy chủ. Hàm `lethanh:kenhyoutube`. `DS_APP.diaChiGoc` thành tuỳ chọn (app chỉ có trên Firebase, không MCP). Đo: 17 test + cổng 4, build 7 app đạt, 375px 6 tab 0 tràn. **CHƯA lên mạng, chưa commit**: thứ tự = người dùng đặt bí mật `KENH_YT_KHOA` → deploy `functions:lethanh:kenhyoutube` → đẩy git (Actions đưa hosting). Lịch chạy đêm `video-nguoi-co-dai-dem` chưa gọi lệnh xuất.
 
 - 13/11/2026 — **Quản lý công việc: bỏ giới hạn rộng ngang** (`App.tsx` bỏ `max-w-7xl`, thêm `lg:px-6`); Lịch: khung bên phải 420px từ màn 1536px, ô ngày cao hơn từ 1280px; Công nợ: 2 cột từ 1280px. Chỉ giao diện. Đo: 26 test + build đạt; bản thử máy giả lập (26 lớp giả) xem 1920 / 1280 / 375px, 375px không tràn ngang. **Đã lên mạng** (commit `6b02ee9` + sửa `9e3a0a2`, Actions 43429253687 xanh; chỉ hosting). Lỗi Claude gây ra rồi sửa: `6b02ee9` thiếu dấu cách trong className ô lịch → mất nền trắng/tím ô ngày khoảng 10 phút trên mạng; `9e3a0a2` sửa, đo máy giả lập 37 ô trắng + 5 ô tím, ô cao 112px. **Bài học: sửa className trong template literal thì kiểm lại có dấu cách trước `${`.** Chưa xem bằng dữ liệu thật. Đăng nhập máy giả lập bằng JS: `signInWithCredential(auth, GoogleAuthProvider.credential('{"sub":..,"email":..}'))` (nút Google mở cửa sổ bị chặn trong khung xem thử).
 

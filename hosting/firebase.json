@@ -302,6 +302,13 @@
         }
       },
       {
+        "source": "/kenh-youtube/api/**",
+        "function": {
+          "functionId": "kenhyoutube",
+          "region": "asia-southeast1"
+        }
+      },
+      {
         "source": "/hoa-don/**",
         "destination": "/hoa-don/index.html"
       },
@@ -324,6 +331,10 @@
       {
         "source": "/the-visa/**",
         "destination": "/the-visa/index.html"
+      },
+      {
+        "source": "/kenh-youtube/**",
+        "destination": "/kenh-youtube/index.html"
       }
     ],
     "headers": [

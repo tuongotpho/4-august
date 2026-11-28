@@ -1,5 +1,5 @@
 # Đưa lên Firebase Hosting (https://app-by-lethanh.web.app) mỗi lần đẩy main — thay cho Vercel tự build trước đây.
-# Chạy test của 6 app trước; test đỏ là dừng, không đưa bản lỗi lên. Dựng bằng hosting/build.mjs như trên máy.
+# Chạy test của 7 app trước; test đỏ là dừng, không đưa bản lỗi lên. Dựng bằng hosting/build.mjs như trên máy.
 # CHỈ đưa phần GIAO DIỆN (hosting). Máy chủ (hàm nhóm "lethanh": Kết nối AI, Telegram, nhắc lịch) vẫn deploy trên máy:
 #   cd hosting && firebase deploy --only functions:lethanh --project app-from-ai
 # vì tài khoản dịch vụ FIREBASE_SERVICE_ACCOUNT_APP_FROM_AI (tạo bằng firebase init hosting:github) chỉ có quyền hosting.
@@ -26,19 +26,19 @@ jobs:
         with:
           node-version: 22
 
-      - name: Cài thư viện (6 app + cổng + công cụ dựng)
+      - name: Cài thư viện (7 app + cổng + công cụ dựng)
         run: |
-          for d in apps/cong apps/hoadon apps/khaithue/app apps/quyphong/webapp apps/antoan apps/tuongot-si apps/the-visa hosting; do
+          for d in apps/cong apps/hoadon apps/khaithue/app apps/quyphong/webapp apps/antoan apps/tuongot-si apps/the-visa apps/kenh-youtube hosting; do
             echo "::group::npm ci $d"; (cd "$d" && npm ci --no-audit --no-fund); echo "::endgroup::"
           done
 
       - name: Chạy test (bài cần máy giả lập Firebase tự bỏ qua)
         run: |
-          for d in apps/cong apps/hoadon apps/khaithue/app apps/quyphong/webapp apps/antoan apps/tuongot-si apps/the-visa; do
+          for d in apps/cong apps/hoadon apps/khaithue/app apps/quyphong/webapp apps/antoan apps/tuongot-si apps/the-visa apps/kenh-youtube; do
             echo "::group::test $d"; (cd "$d" && npx vitest run); echo "::endgroup::"
           done
 
-      - name: Dựng cổng + 6 app
+      - name: Dựng cổng + 7 app
         run: node hosting/build.mjs
 
       - name: Đưa giao diện lên Firebase Hosting
