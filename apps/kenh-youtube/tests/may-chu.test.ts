@@ -47,6 +47,11 @@ describe('Đẩy dữ liệu lên (POST /api/day)', () => {
     expect(tep.size).toBe(0)
   })
 
+  it('bí mật trên máy chủ dính xuống dòng ở cuối (đặt qua PowerShell) vẫn nhận đúng mã', async () => {
+    const { kho } = khoNho()
+    expect((await day(may(kho, KHOA + '\r\n'), JSON.stringify(goi()))).status).toBe(200)
+  })
+
   it('máy chủ chưa đặt mã (hoặc mã ngắn) → 503', async () => {
     const { kho } = khoNho()
     expect((await day(may(kho, 'ngan'), JSON.stringify(goi()), 'ngan')).status).toBe(503)

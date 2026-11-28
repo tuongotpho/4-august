@@ -95,7 +95,8 @@ export function taoXuLy(env: Env, tuyChon: { kho?: KhoKenh; kiemVe?: (ve: string
   }
 
   async function day(req: Request) {
-    const khoa = env.KENH_YT_KHOA ?? ''
+    // trim: đặt bí mật bằng ống dẫn PowerShell (Get-Content | firebase … --data-file -) gắn thêm xuống dòng ở cuối (lỗi 28/11/2026)
+    const khoa = (env.KENH_YT_KHOA ?? '').trim()
     if (khoa.length < 32) return json({ loi: 'Máy chủ chưa đặt mã KENH_YT_KHOA (ít nhất 32 ký tự)' }, 503)
     if (!dungKhoa(layVe(req), khoa)) return json({ loi: 'Sai mã đẩy dữ liệu' }, 401)
     const than = await req.text()
