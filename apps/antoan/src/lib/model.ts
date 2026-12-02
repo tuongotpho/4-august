@@ -158,6 +158,49 @@ export const GIO_MAC_DINH: Record<Buoi, [string, string]> = {
   nhieu_ngay: ['08:00', '16:30'],
 }
 
+// ---------------- Ca trong ngày (sáng / chiều / tối) ----------------
+
+export type Ca = 'sang' | 'chieu' | 'toi'
+export const DS_CA: Ca[] = ['sang', 'chieu', 'toi']
+export const TEN_CA: Record<Ca, string> = { sang: 'Sáng', chieu: 'Chiều', toi: 'Tối' }
+/** Khung giờ từng ca (phút trong ngày): sáng tới 12h, chiều 12h–18h, tối từ 18h */
+const KHUNG_CA: Record<Ca, [number, number]> = { sang: [0, 12 * 60], chieu: [12 * 60, 18 * 60], toi: [18 * 60, 24 * 60] }
+/** Lấn sang ca khác ít hơn chừng này phút thì không tính (vd 07:30–12:15 vẫn chỉ là ca sáng) */
+const LAN_TOI_THIEU = 30
+
+/** Lớp / việc chiếm những ca nào trong mỗi ngày diễn ra. Có giờ thì tính theo giờ, không có giờ thì theo ô "Buổi". */
+export function caCuaLop(l: Pick<LopGiang, 'gioBD' | 'gioKT' | 'buoi'>): Ca[] {
+  if (/^\d{1,2}:\d{2}$/.test(l.gioBD) && /^\d{1,2}:\d{2}$/.test(l.gioKT)) {
+    const bd = phut(l.gioBD)
+    const kt = phut(l.gioKT)
+    if (kt > bd) {
+      const ca = DS_CA.filter((c) => Math.min(kt, KHUNG_CA[c][1]) - Math.max(bd, KHUNG_CA[c][0]) >= LAN_TOI_THIEU)
+      if (ca.length) return ca
+    }
+  }
+  if (l.buoi === 'ca_ngay' || l.buoi === 'nhieu_ngay') return ['sang', 'chieu']
+  if (l.buoi === 'chieu' || l.buoi === 'toi') return [l.buoi]
+  return ['sang']
+}
+
+/** Tên gọn cho các ca: 'Sáng', 'Cả ngày' (sáng + chiều), 'Chiều + Tối', 'Cả ngày + Tối'… */
+export function tenCa(ca: Ca[]): string {
+  const co = (c: Ca) => ca.includes(c)
+  if (co('sang') && co('chieu')) return co('toi') ? 'Cả ngày + Tối' : 'Cả ngày'
+  return DS_CA.filter(co).map((c) => TEN_CA[c]).join(' + ')
+}
+
+export type BanCa = 'lop' | 'viec' | null
+/** Mỗi ca của một ngày đang bận gì: 'lop' (có lớp giảng — ưu tiên), 'viec' (chỉ công việc), null (trống). Bỏ qua lịch đã huỷ. */
+export function caTrongNgay(ds: LopGiang[]): Record<Ca, BanCa> {
+  const kq: Record<Ca, BanCa> = { sang: null, chieu: null, toi: null }
+  for (const l of ds) {
+    if (l.huy) continue
+    for (const c of caCuaLop(l)) if (kq[c] !== 'lop') kq[c] = l.congViec ? 'viec' : 'lop'
+  }
+  return kq
+}
+
 // ---------------- Trạng thái tính ra ----------------
 
 /** Ngày cuối của lớp (lớp nhiều ngày) */

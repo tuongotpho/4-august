@@ -1,8 +1,28 @@
 import { useMemo, useState } from 'react'
-import { congNgay, dinhDangTien, homNay, ngayCuoi, ngayVN, TEN_BUOI, tenLop, thu, thuLao, trangThai, type LopGiang } from '../lib/model'
+import { caCuaLop, caTrongNgay, congNgay, dinhDangTien, DS_CA, homNay, ngayCuoi, ngayVN, TEN_BUOI, TEN_CA, tenCa, tenLop, thu, thuLao, trangThai, type BanCa, type Ca, type LopGiang } from '../lib/model'
 import { MAU_TRANG_THAI, NhanTrangThai, VIEN_TRANG_THAI } from './TheLop'
 
 const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+const CHU_CA: Record<Ca, string> = { sang: 'S', chieu: 'C', toi: 'T' }
+const MAU_CA: Record<'lop' | 'viec' | 'trong', string> = {
+  lop: 'bg-teal-600 text-white',
+  viec: 'bg-violet-400 text-white',
+  trong: 'bg-slate-100 text-slate-300',
+}
+const mauCa = (b: BanCa) => MAU_CA[b ?? 'trong']
+
+/** Dải 3 ô Sáng · Chiều · Tối của một ngày */
+function DaiCa({ ca }: { ca: Record<Ca, BanCa> }) {
+  return (
+    <span className="flex gap-px" aria-label={DS_CA.map((c) => `${TEN_CA[c]}: ${ca[c] === 'lop' ? 'dạy' : ca[c] === 'viec' ? 'bận việc' : 'trống'}`).join(', ')}>
+      {DS_CA.map((c) => (
+        <span key={c} className={`flex h-2 w-2.5 items-center justify-center rounded-sm text-[9px] font-bold leading-none sm:h-3.5 sm:w-3.5 ${mauCa(ca[c])}`}>
+          <span className="hidden sm:inline">{CHU_CA[c]}</span>
+        </span>
+      ))}
+    </span>
+  )
+}
 
 /** Một lớp trong khung "ngày được chọn": đủ thông tin, tên khách hàng không bị cắt */
 function TheLopNgay({ l, onMo, coNgay = false }: { l: LopGiang; onMo: (l: LopGiang) => void; coNgay?: boolean }) {
@@ -25,6 +45,7 @@ function TheLopNgay({ l, onMo, coNgay = false }: { l: LopGiang; onMo: (l: LopGia
         <span className="text-sm font-semibold tabular-nums text-slate-700">
           {coNgay && <span className="text-teal-700">{tenNgay} · </span>}
           {l.gioBD ? `${l.gioBD}–${l.gioKT}` : TEN_BUOI[l.buoi]}
+          <span className={`ml-1.5 rounded px-1.5 py-px text-xs font-medium ${l.congViec ? 'bg-violet-100 text-violet-700' : 'bg-teal-50 text-teal-700'}`}>{tenCa(caCuaLop(l))}</span>
           {l.soNgay > 1 && <span className="font-normal text-slate-500"> · {ngayVN(l.ngay, false)}–{ngayVN(ngayCuoi(l), false)}</span>}
         </span>
         <span className="ml-auto"><NhanTrangThai l={l} /></span>
@@ -89,6 +110,9 @@ export default function LichThang({ ds, onMo, onThem }: { ds: LopGiang[]; onMo: 
   const soViecChon = lopChon.length - soLopChon
   /** Ngày bận công việc chính (không tính việc đã hủy) -> tô nền ô ngày */
   const banViec = (n: string) => (theoNgay.get(n) ?? []).some((l) => l.congViec && !l.huy)
+  const caChon = caTrongNgay(lopChon)
+  const caDay = DS_CA.filter((c) => caChon[c] === 'lop')
+  const caTrong = DS_CA.filter((c) => !caChon[c])
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
@@ -114,7 +138,10 @@ export default function LichThang({ ds, onMo, onThem }: { ds: LopGiang[]; onMo: 
                 onDoubleClick={() => onThem(n)}
                 className={`min-h-16 p-1 text-left align-top sm:min-h-24 xl:min-h-28 ${banViec(n) ? 'bg-violet-50' : 'bg-white'} ${ngoai ? 'opacity-40' : ''} ${chon === n ? 'ring-2 ring-inset ring-teal-600' : ''}`}
               >
-                <span className={`mb-0.5 inline-block rounded px-1 ${n === hn ? 'bg-teal-700 font-bold text-white' : 'text-slate-600'}`}>{Number(n.slice(8))}</span>
+                <span className="mb-0.5 flex flex-wrap items-center justify-between gap-0.5">
+                  <span className={`inline-block rounded px-1 ${n === hn ? 'bg-teal-700 font-bold text-white' : 'text-slate-600'}`}>{Number(n.slice(8))}</span>
+                  {lop.some((l) => !l.huy) && <DaiCa ca={caTrongNgay(lop)} />}
+                </span>
                 {lop.slice(0, 3).map((l) => (
                   <span key={l.id} className={`mb-0.5 block truncate rounded px-1 leading-4 ${MAU_TRANG_THAI[trangThai(l)]}`}>
                     <span className="hidden sm:inline">{l.gioBD} </span>{l.congViec && '💼'}{tenLop(l)}
@@ -128,6 +155,12 @@ export default function LichThang({ ds, onMo, onThem }: { ds: LopGiang[]; onMo: 
         <p className="mt-2 text-xs text-slate-400">
           Chạm vào ngày để xem lịch; nút “+ Lớp” / “+ Việc” ở khung ngày để thêm (máy tính: bấm đúp vào ngày).
           <span className="ml-1 inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm border border-violet-200 bg-violet-50" /> nền tím = ngày bận công việc chính.</span>
+          <span className="ml-1 inline-flex flex-wrap items-center gap-1">
+            Ba ô <b className="font-semibold text-slate-500">S · C · T</b> = ca Sáng · Chiều · Tối:
+            <span className={`inline-block h-3 w-3 rounded-sm ${MAU_CA.lop}`} /> dạy
+            <span className={`inline-block h-3 w-3 rounded-sm ${MAU_CA.viec}`} /> bận việc
+            <span className={`inline-block h-3 w-3 rounded-sm border border-slate-200 ${MAU_CA.trong}`} /> trống.
+          </span>
         </p>
       </div>
 
@@ -141,6 +174,13 @@ export default function LichThang({ ds, onMo, onThem }: { ds: LopGiang[]; onMo: 
                   {soLopChon > 0 && `${soLopChon} lớp · ${lopChon.reduce((s, l) => s + thuLao(l), 0).toLocaleString('vi-VN')} đ`}
                   {soLopChon > 0 && soViecChon > 0 && ' · '}
                   {soViecChon > 0 && <span className="font-medium text-violet-700">💼 bận công việc</span>}
+                </p>
+              )}
+              {lopChon.some((l) => !l.huy) && (
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                  <DaiCa ca={caChon} />
+                  {caDay.length > 0 && <span className="font-semibold text-teal-700">Dạy: {tenCa(caDay)}</span>}
+                  <span className="text-slate-500">{caTrong.length ? `Còn trống: ${caTrong.map((c) => TEN_CA[c]).join(', ')}` : 'Kín cả 3 ca'}</span>
                 </p>
               )}
             </div>

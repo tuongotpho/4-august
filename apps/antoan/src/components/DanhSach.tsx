@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { luuNhieuLop, taiFile } from '../lib/hooks'
 import {
-  boDau, dinhDangTien, homNay, ngayVN, TEN_BUOI, TEN_HINH_THUC, TEN_TRANG_THAI, tenLop, thu, thuLao, trangThai, type LopGiang, type TrangThai,
+  boDau, caCuaLop, dinhDangTien, homNay, ngayVN, TEN_BUOI, TEN_HINH_THUC, TEN_TRANG_THAI, tenCa, tenLop, thu, thuLao, trangThai, type LopGiang, type TrangThai,
 } from '../lib/model'
 import { NhanTrangThai } from './TheLop'
 
@@ -155,6 +155,7 @@ export default function DanhSach({ ds, onMo, locBanDau }: { ds: LopGiang[]; onMo
                 <td className="p-2 text-slate-600">{[l.doiTac, l.lienHe].filter(Boolean).join(' · ')}</td>
                 <td className="whitespace-nowrap p-2 text-slate-600">
                   {l.gioBD ? `${l.gioBD}–${l.gioKT}` : TEN_BUOI[l.buoi]}
+                  <span className="block text-xs font-medium text-teal-700">{tenCa(caCuaLop(l))}</span>
                   {l.hinhThuc === 'online' && <span className="ml-1 text-xs text-sky-700">online</span>}
                 </td>
                 <td className="whitespace-nowrap p-2 text-right">{l.congViec ? '' : dinhDangTien(l.chiPhi)}</td>
