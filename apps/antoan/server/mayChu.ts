@@ -4,7 +4,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import {
-  chuanDiaDiem, chuanDoiTac, congNgay, doanBuoi, docTien, GIO_MAC_DINH, homNay, lopMoi, ngayCuoi, TEN_BUOI, TEN_HINH_THUC, TEN_TRANG_THAI, tenLop, thu, thuLao, trangThai,
+  cacNgay, chuanDiaDiem, chuanDoiTac, congNgay, doanBuoi, docTien, doiNgayLich, GIO_MAC_DINH, homNay, lopMoi, ngayCuoi, suaNhiemVu, TEN_BUOI, themNhiemVu, xoaNhiemVu, TEN_HINH_THUC, TEN_TRANG_THAI, tenLop, thu, thuLao, trangThai,
   type Buoi, type CaiDat, type LopGiang, type TrangThai,
 } from '../src/lib/model.js'
 import { congNo, sapXepTheoNgay, theoDoiTac, theoNam, theoThang, timLopChoTien, timTrung, trungGio } from '../src/lib/tinh.js'
@@ -14,6 +14,7 @@ qua một NGƯỜI LIÊN HỆ, giảng cho một KHÁCH HÀNG (đơn vị đư�
 - Tiền: đồng (VND), số nguyên. Ngày: yyyy-mm-dd. Giờ: HH:mm (giờ Việt Nam).
 - LỊCH CÔNG VIỆC (congViec=true, trạng thái cong_viec): ngày bận công việc chính của người dùng, KHÔNG phải lớp giảng — không có thù lao,
   không tính doanh thu / công nợ; tên việc ở noi_dung. Khi xếp lớp mới, ngày có lịch công việc là ngày KHÔNG nhận dạy.
+  Lịch công việc có TASK theo từng ngày (trường task: ngày, tên, xong); thêm / tick / xoá task bằng cap_nhat_task.
 - Trạng thái tự suy ra: sap_toi (chưa giảng), cho_tien (đã giảng, chưa nhận tiền), thieu_thu_lao (đã giảng nhưng chưa ghi thù lao), xong (đã nhận tiền), huy.
 - Bắt đầu bằng tong_quan. Số liệu chỉ lấy từ dữ liệu — thiếu thì nói thiếu, KHÔNG đoán.
 - Công cụ ghi (tao_lop, sua_lop, danh_dau_thanh_toan, xoa_lop) thay đổi dữ liệu THẬT và tự cập nhật Google Calendar — chỉ gọi khi người dùng yêu cầu rõ.
@@ -47,6 +48,7 @@ function gon(l: LopGiang) {
     ...(l.congViec ? { congViec: true, tenViec: tenLop(l) } : { khachHang: l.khachHang, doiTac: l.doiTac, lienHe: l.lienHe, thuLao: l.chiPhi }), diaDiem: l.diaDiem,
     trangThai: TEN_TRANG_THAI[trangThai(l)], ...(l.ngayTT ? { ngayNhanTien: l.ngayTT } : {}),
     ...(l.noiDung ? { noiDung: l.noiDung } : {}), ...(l.ghiChu ? { ghiChu: l.ghiChu } : {}),
+    ...(l.nhiemVu.length ? { task: l.nhiemVu.map((v) => ({ id: v.id, ngay: v.ngay, ten: v.ten, xong: v.xong })) } : {}),
   }
 }
 
@@ -80,7 +82,7 @@ type OLop = { [K in keyof typeof oLop]?: z.infer<(typeof oLop)[K]> }
 /** Áp các ô AI gửi lên vào lớp (chuẩn hóa như web app) */
 function apDung(l: LopGiang, a: OLop, cd: CaiDat): LopGiang {
   const n = { ...l }
-  if (a.ngay !== undefined) n.ngay = a.ngay
+  if (a.ngay !== undefined) Object.assign(n, doiNgayLich(n, a.ngay)) // task dời theo ngày bắt đầu
   if (a.so_ngay !== undefined) n.soNgay = a.so_ngay
   if (a.buoi !== undefined) {
     n.buoi = a.buoi as Buoi
@@ -223,6 +225,35 @@ export function taoMayChu(nguon: NguonMcp) {
     const lich = await nguon.luu(l)
     await nguon.nhatKy('sua_lop', `${l.ngay} · ${l.khachHang}: ${Object.keys(a).filter((k) => k !== 'id').join(', ')}`)
     return { daLuu: true, lop: gon(l), googleCalendar: lich || undefined }
+  }))
+
+  server.registerTool('cap_nhat_task', {
+    title: 'Task từng ngày của lịch công việc',
+    description: 'Thêm / đánh dấu xong / xoá task của một lịch công việc (id lấy từ danh_sach_lop, task_id từ ô task). Thêm task: ngay phải nằm trong các ngày của lịch; so_ngay > 1 = tự lên task đó cho các ngày sau (tới hết lịch). Không đổi Google Calendar.',
+    inputSchema: {
+      id: z.string().describe('id lịch công việc'),
+      them: z.array(z.object({ ngay, ten: z.string().min(1), so_ngay: z.number().int().min(1).max(30).optional() })).optional(),
+      danh_dau: z.array(z.object({ task_id: z.string(), xong: z.boolean() })).optional(),
+      xoa: z.array(z.string()).optional().describe('task_id cần xoá'),
+    },
+    annotations: ghiDuoc,
+  }, boc(async (d, a: { id: string; them?: { ngay: string; ten: string; so_ngay?: number }[]; danh_dau?: { task_id: string; xong: boolean }[]; xoa?: string[] }) => {
+    let l = tim(d.lop, a.id)
+    if (!l.congViec) throw new LoiNguoiDung('Task chỉ dùng cho lịch công việc (congViec=true)')
+    const ngayLich = cacNgay(l)
+    const coTask = (id: string) => {
+      if (!l.nhiemVu.some((v) => v.id === id)) throw new LoiNguoiDung(`Không có task_id "${id}"`)
+    }
+    for (const t of a.them ?? []) {
+      if (!ngayLich.includes(t.ngay)) throw new LoiNguoiDung(`Ngày ${t.ngay} không thuộc lịch (${ngayLich[0]} → ${ngayLich.at(-1)})`)
+      l = themNhiemVu(l, t.ngay, t.ten, t.so_ngay)
+    }
+    for (const t of a.danh_dau ?? []) (coTask(t.task_id), (l = suaNhiemVu(l, t.task_id, { xong: t.xong })))
+    for (const id of a.xoa ?? []) (coTask(id), (l = xoaNhiemVu(l, id)))
+    l = { ...l, suaLuc: Date.now() }
+    await nguon.luu(l)
+    await nguon.nhatKy('cap_nhat_task', `${l.ngay} · ${tenLop(l)}: thêm ${a.them?.length ?? 0}, đánh dấu ${a.danh_dau?.length ?? 0}, xoá ${a.xoa?.length ?? 0}`)
+    return { daLuu: true, lop: gon(l) }
   }))
 
   server.registerTool('danh_dau_thanh_toan', {

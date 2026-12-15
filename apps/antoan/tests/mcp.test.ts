@@ -94,7 +94,7 @@ describe.skipIf(!ON)('MCP ↔ web app (Firebase giả lập)', () => {
   it('kết nối qua OAuth; web app thấy máy mới', async () => {
     ve = await ketNoi('Điện thoại')
     c = await moClient(ve.access_token)
-    expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(['cong_no', 'danh_dau_thanh_toan', 'danh_sach_lop', 'sua_lop', 'tao_lop', 'tong_hop', 'tong_quan', 'xem_lop', 'xoa_lop'])
+    expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(['cap_nhat_task', 'cong_no', 'danh_dau_thanh_toan', 'danh_sach_lop', 'sua_lop', 'tao_lop', 'tong_hop', 'tong_quan', 'xem_lop', 'xoa_lop'])
     expect((await store.listPhien()).map((p) => p.tenMay)).toEqual(['Điện thoại'])
   })
 
@@ -115,6 +115,20 @@ describe.skipIf(!ON)('MCP ↔ web app (Firebase giả lập)', () => {
     expect((await cc(c, 'sua_lop', { id: l.id, gio_bat_dau: '14:00' })).kq).toMatchObject({ daLuu: true })
     expect(lich.at(-1)).toMatchObject({ hanhDong: 'luu', eventId: 'ev-1' })
     expect((await store.listNhatKy(10)).map((d) => d.congCu)).toEqual(['sua_lop', 'tao_lop'])
+  })
+
+  it('task từng ngày của lịch công việc: thêm nhiều ngày, tick, xoá; web app đọc được', async () => {
+    const r = await cc(c, 'tao_lop', { ngay: '2026-12-15', so_ngay: 3, cong_viec: true, noi_dung: 'Thí nghiệm TBA' })
+    expect(r.kq).toMatchObject({ daTao: true })
+    const id = (await store.listLop()).find((x) => x.noiDung === 'Thí nghiệm TBA')!.id
+    const t1 = await cc(c, 'cap_nhat_task', { id, them: [{ ngay: '2026-12-16', ten: 'Họp an toàn đầu ca', so_ngay: 5 }] })
+    expect(t1.kq.lop.task.map((v: { ngay: string }) => v.ngay)).toEqual(['2026-12-16', '2026-12-17']) // không vượt hết lịch
+    const tid = t1.kq.lop.task[0].id
+    await cc(c, 'cap_nhat_task', { id, danh_dau: [{ task_id: tid, xong: true }], xoa: [t1.kq.lop.task[1].id] })
+    expect((await store.listLop()).find((x) => x.id === id)!.nhiemVu).toEqual([{ id: tid, ngay: '2026-12-16', ten: 'Họp an toàn đầu ca', xong: true }])
+    expect((await cc(c, 'cap_nhat_task', { id, them: [{ ngay: '2026-12-20', ten: 'x' }] })).loi).toBe(true) // ngoài lịch
+    expect((await cc(c, 'cap_nhat_task', { id: 'cu1', them: [{ ngay: '2026-12-15', ten: 'x' }] })).loi).toBe(true) // lớp giảng
+    await cc(c, 'xoa_lop', { id, xac_nhan: 'Thí nghiệm TBA' })
   })
 
   it('đánh dấu thanh toán theo từ khoá', async () => {

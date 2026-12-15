@@ -63,12 +63,15 @@ const json = (x: unknown, status = 200) =>
 const THE_MA = (id: string) => `Mã lớp: ${id}`
 const docMa = (s?: string) => /Mã lớp: ([\w-]+)/.exec(s ?? '')?.[1]
 
-export function moTaLop(l: LopGiang): string {
+/** ngay: chỉ in task của ngày đó (tin nhắc ngày mai); bỏ trống = in task mọi ngày */
+export function moTaLop(l: LopGiang, ngay?: string): string {
   if (l.congViec) {
+    const task = l.nhiemVu.filter((v) => !ngay || v.ngay === ngay)
     return [
       `📅 ${thu(l.ngay)} ${ngayVN(l.ngay)}${l.soNgay > 1 ? ` → ${ngayVN(ngayCuoi(l))} (${l.soNgay} ngày)` : ''}${l.gioBD ? `, ${l.gioBD}–${l.gioKT || '?'}` : `, ${TEN_BUOI[l.buoi]}`}`,
       `💼 ${tenLop(l)} (lịch công việc)`,
       l.diaDiem ? `📍 ${l.diaDiem}` : '',
+      ...task.map((v) => `${v.xong ? '☑' : '☐'} ${!ngay && l.soNgay > 1 ? `${ngayVN(v.ngay, false)} ` : ''}${v.ten}`),
     ].filter(Boolean).join('\n')
   }
   return [

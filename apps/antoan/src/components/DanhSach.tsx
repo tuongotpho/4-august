@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { luuNhieuLop, taiFile } from '../lib/hooks'
+import { DemTask } from './NhiemVu'
 import {
   boDau, caCuaLop, dinhDangTien, homNay, ngayVN, TEN_BUOI, TEN_HINH_THUC, TEN_TRANG_THAI, tenCa, tenLop, thu, thuLao, trangThai, type LopGiang, type TrangThai,
 } from '../lib/model'
@@ -149,7 +150,7 @@ export default function DanhSach({ ds, onMo, locBanDau }: { ds: LopGiang[]; onMo
                   {l.soNgay > 1 && <span className="text-xs text-slate-500"> ({l.soNgay} ngày)</span>}
                 </td>
                 <td className="p-2">
-                  <span className="font-medium text-slate-800">{l.congViec && '💼 '}{tenLop(l)}</span>
+                  <span className="font-medium text-slate-800">{l.congViec && '💼 '}{tenLop(l)}</span>{l.congViec && <DemTask l={l} className="ml-1.5" />}
                   {l.diaDiem && <span className="block text-xs text-slate-500">{l.diaDiem}</span>}
                 </td>
                 <td className="p-2 text-slate-600">{[l.doiTac, l.lienHe].filter(Boolean).join(' · ')}</td>

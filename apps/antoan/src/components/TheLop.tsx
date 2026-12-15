@@ -1,3 +1,4 @@
+import { DemTask } from './NhiemVu'
 import { dinhDangTien, ngayVN, TEN_TRANG_THAI, tenLop, thu, trangThai, type LopGiang, type TrangThai } from '../lib/model'
 
 export const MAU_TRANG_THAI: Record<TrangThai, string> = {
@@ -38,6 +39,7 @@ export function DongLop({ l, onMo, coNgay = true }: { l: LopGiang; onMo: (l: Lop
         <span className="block truncate font-medium text-slate-800">
           {l.congViec ? '💼 ' : l.hinhThuc === 'online' && '💻 '}
           {tenLop(l)}
+          {l.congViec && <DemTask l={l} className="ml-1.5" />}
         </span>
         <span className="block truncate text-xs text-slate-500">
           {[l.gioBD && `${l.gioBD}–${l.gioKT}`, l.doiTac, l.lienHe, l.diaDiem].filter(Boolean).join(' · ')}

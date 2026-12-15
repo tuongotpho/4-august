@@ -110,7 +110,7 @@ export function taoXuLy(env: Env = process.env, tuyChon: { ai?: { trich: typeof 
 
           const lop = ds.filter((l) => !l.huy && l.ngay <= mai && ngayCuoi(l) >= mai).sort(sapXepTheoNgay)
           if (lop.length && token) {
-            const chu = [`🔔 Lịch giảng ngày mai — ${thu(mai)} ${ngayVN(mai)}:`, ...lop.map((l) => `\n${moTaLop(l)}`)].join('\n')
+            const chu = [`🔔 Lịch giảng ngày mai — ${thu(mai)} ${ngayVN(mai)}:`, ...lop.map((l) => `\n${moTaLop(l, mai)}`)].join('\n')
             await fetch(`${apiGoc}/bot${token}/sendMessage`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },

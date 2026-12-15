@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
-import { caCuaLop, caTrongNgay, congNgay, dinhDangTien, DS_CA, homNay, ngayCuoi, ngayVN, TEN_BUOI, TEN_CA, tenCa, tenLop, thu, thuLao, trangThai, type BanCa, type Ca, type LopGiang } from '../lib/model'
+import { caCuaLop, caTrongNgay, congNgay, demNhiemVu, dinhDangTien, DS_CA, homNay, ngayCuoi, ngayVN, TEN_BUOI, TEN_CA, tenCa, tenLop, thu, thuLao, trangThai, type BanCa, type Ca, type LopGiang } from '../lib/model'
+import { luuLop } from '../lib/hooks'
+import { DemTask, TaskNgay } from './NhiemVu'
 import { MAU_TRANG_THAI, NhanTrangThai, VIEN_TRANG_THAI } from './TheLop'
 
 const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
@@ -25,7 +27,7 @@ function DaiCa({ ca }: { ca: Record<Ca, BanCa> }) {
 }
 
 /** Một lớp trong khung "ngày được chọn": đủ thông tin, tên khách hàng không bị cắt */
-function TheLopNgay({ l, onMo, coNgay = false }: { l: LopGiang; onMo: (l: LopGiang) => void; coNgay?: boolean }) {
+function TheLopNgay({ l, onMo, coNgay = false, ngay }: { l: LopGiang; onMo: (l: LopGiang) => void; coNgay?: boolean; /** ngày đang xem: lịch công việc hiện task của ngày này, tick / thêm là lưu luôn */ ngay?: string }) {
   const tt = trangThai(l)
   const hn = homNay()
   const tenNgay = l.ngay === hn ? 'Hôm nay' : l.ngay === congNgay(hn, 1) ? 'Mai' : `${thu(l.ngay)} ${ngayVN(l.ngay, false)}`
@@ -37,8 +39,9 @@ function TheLopNgay({ l, onMo, coNgay = false }: { l: LopGiang; onMo: (l: LopGia
         ['Nội dung', l.noiDung],
       ]
   return (
+    <div className={`rounded-md border border-l-4 border-slate-200 ${VIEN_TRANG_THAI[tt]} ${l.huy ? 'opacity-60' : ''}`}>
     <button
-      className={`block w-full rounded-md border border-l-4 border-slate-200 ${VIEN_TRANG_THAI[tt]} px-3 py-2 text-left hover:bg-slate-50 ${l.huy ? 'opacity-60' : ''}`}
+      className="block w-full rounded-md px-3 py-2 text-left hover:bg-slate-50"
       onClick={() => onMo(l)}
     >
       <div className="flex items-center gap-2">
@@ -53,6 +56,7 @@ function TheLopNgay({ l, onMo, coNgay = false }: { l: LopGiang; onMo: (l: LopGia
       <div className={`mt-0.5 font-semibold leading-snug text-slate-900 ${l.huy ? 'line-through' : ''}`}>
         {l.congViec ? '💼 ' : l.hinhThuc === 'online' && '💻 '}
         {tenLop(l)}
+        {l.congViec && <DemTask l={l} ngay={ngay} className="ml-1.5 align-middle" />}
       </div>
       <dl className="mt-1 grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-0.5 text-xs">
         {dong.filter(([, v]) => v).map(([k, v]) => (
@@ -69,6 +73,12 @@ function TheLopNgay({ l, onMo, coNgay = false }: { l: LopGiang; onMo: (l: LopGia
         )}
       </dl>
     </button>
+    {l.congViec && !l.huy && ngay && (
+      <div className="border-t border-violet-100 px-3 pb-2 pt-1">
+        <TaskNgay l={l} ngay={ngay} onDoi={(n) => void luuLop(n, false).catch((e) => alert(`Chưa lưu được task: ${(e as Error).message}`))} />
+      </div>
+    )}
+    </div>
   )
 }
 
@@ -144,7 +154,7 @@ export default function LichThang({ ds, onMo, onThem }: { ds: LopGiang[]; onMo: 
                 </span>
                 {lop.slice(0, 3).map((l) => (
                   <span key={l.id} className={`mb-0.5 block truncate rounded px-1 leading-4 ${MAU_TRANG_THAI[trangThai(l)]}`}>
-                    <span className="hidden sm:inline">{l.gioBD} </span>{l.congViec && '💼'}{tenLop(l)}
+                    <span className="hidden sm:inline">{l.gioBD} </span>{l.congViec && '💼'}{tenLop(l)}{l.congViec && demNhiemVu(l, n).tong > 0 && <span className="hidden sm:inline"> ✓{demNhiemVu(l, n).xong}/{demNhiemVu(l, n).tong}</span>}
                   </span>
                 ))}
                 {lop.length > 3 && <span className="block text-slate-400">+{lop.length - 3}</span>}
@@ -189,7 +199,7 @@ export default function LichThang({ ds, onMo, onThem }: { ds: LopGiang[]; onMo: 
           </div>
           {lopChon.length === 0 && <p className="text-sm text-slate-400">Trống lịch.</p>}
           <div className="space-y-2">
-            {lopChon.map((l) => <TheLopNgay key={l.id} l={l} onMo={onMo} />)}
+            {lopChon.map((l) => <TheLopNgay key={l.id} l={l} onMo={onMo} ngay={chon} />)}
           </div>
         </div>
         <div className="card !p-3">

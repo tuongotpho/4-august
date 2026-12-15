@@ -24,6 +24,8 @@ export interface LopGiang {
   /** Lịch CÔNG VIỆC CHÍNH (không phải lớp giảng): chỉ để biết ngày bận, không có thù lao, không tính doanh thu / công nợ.
    *  Tên việc ghi ở `noiDung`. Trường thêm 11/2026 — bản ghi cũ không có = false. */
   congViec: boolean
+  /** Task làm việc theo từng ngày của lịch công việc. Trường thêm 12/2026 — bản ghi cũ không có = []. */
+  nhiemVu: NhiemVu[]
   thanhToan: ThanhToan
   ngayTT: string // ngày nhận tiền, '' nếu chưa
   ghiChu: string
@@ -33,6 +35,14 @@ export interface LopGiang {
   canDongBo: boolean // có thay đổi chưa đẩy lên Google Calendar
   taoLuc: number
   suaLuc: number
+}
+
+/** Một task trong lịch công việc: thuộc một ngày cụ thể (lịch nhiều ngày thì mỗi ngày một danh sách) */
+export interface NhiemVu {
+  id: string
+  ngay: string // YYYY-MM-DD, nằm trong các ngày của lịch
+  ten: string
+  xong: boolean
 }
 
 export interface CaiDat {
@@ -76,6 +86,7 @@ export function lopMoi(p: Partial<LopGiang> = {}): LopGiang {
     chiPhi: null,
     huy: false,
     congViec: false,
+    nhiemVu: [],
     thanhToan: 'chua',
     ngayTT: '',
     ghiChu: '',
@@ -100,7 +111,17 @@ export function chuanLop(x: Partial<LopGiang> & { id: string }): LopGiang {
   l.canDongBo = !!x.canDongBo
   l.huy = !!x.huy
   l.congViec = !!x.congViec
+  l.nhiemVu = chuanNhiemVu(x.nhiemVu)
   return l
+}
+
+/** Danh sách task từ dữ liệu (thiếu / hỏng ô -> bỏ qua dòng hỏng) */
+export function chuanNhiemVu(x: unknown): NhiemVu[] {
+  if (!Array.isArray(x)) return []
+  return x
+    .filter((v): v is Partial<NhiemVu> => !!v && typeof v === 'object')
+    .map((v) => ({ id: String(v.id || newId()), ngay: String(v.ngay ?? ''), ten: String(v.ten ?? '').trim(), xong: !!v.xong }))
+    .filter((v) => v.ten && /^\d{4}-\d{2}-\d{2}$/.test(v.ngay))
 }
 
 // ---------------- Ngày giờ ----------------
@@ -204,7 +225,56 @@ export function caTrongNgay(ds: LopGiang[]): Record<Ca, BanCa> {
 // ---------------- Trạng thái tính ra ----------------
 
 /** Ngày cuối của lớp (lớp nhiều ngày) */
-export const ngayCuoi = (l: LopGiang) => congNgay(l.ngay, l.soNgay - 1)
+export const ngayCuoi = (l: Pick<LopGiang, 'ngay' | 'soNgay'>) => congNgay(l.ngay, l.soNgay - 1)
+
+/** Các ngày diễn ra lớp / việc */
+export const cacNgay = (l: Pick<LopGiang, 'ngay' | 'soNgay'>): string[] => Array.from({ length: Math.max(1, l.soNgay) }, (_, i) => congNgay(l.ngay, i))
+
+// ---------------- Task từng ngày của lịch công việc ----------------
+
+/** Task của một ngày (giữ thứ tự nhập) */
+export const nhiemVuNgay = (l: Pick<LopGiang, 'nhiemVu'>, ngay: string): NhiemVu[] => (l.nhiemVu ?? []).filter((v) => v.ngay === ngay)
+
+/** Task nằm ngoài các ngày của lịch (lịch bị rút ngắn) — hiện riêng để không bị mất */
+export function nhiemVuNgoaiLich(l: Pick<LopGiang, 'ngay' | 'soNgay' | 'nhiemVu'>): NhiemVu[] {
+  const ngay = new Set(cacNgay(l))
+  return (l.nhiemVu ?? []).filter((v) => !ngay.has(v.ngay))
+}
+
+/** Đếm task xong / tổng (cả lịch, hoặc một ngày) */
+export function demNhiemVu(l: Pick<LopGiang, 'nhiemVu'>, ngay?: string): { xong: number; tong: number } {
+  const ds = ngay ? nhiemVuNgay(l, ngay) : l.nhiemVu ?? []
+  return { xong: ds.filter((v) => v.xong).length, tong: ds.length }
+}
+
+/** Số ngày còn lại của lịch tính từ `ngay` (gồm cả ngày đó) — tối đa chọn được khi thêm task nhiều ngày */
+export const soNgayConLai = (l: Pick<LopGiang, 'ngay' | 'soNgay'>, ngay: string): number => Math.max(1, soNgayGiua(ngay, ngayCuoi(l)) + 1)
+
+/** Thêm task vào một ngày; soNgay > 1 = tự lên task đó cho các ngày sau (không vượt quá ngày cuối của lịch).
+ *  Mỗi ngày một task riêng, đánh dấu xong riêng. Tên trống -> không đổi. */
+export function themNhiemVu<T extends Pick<LopGiang, 'nhiemVu' | 'ngay' | 'soNgay'>>(l: T, ngay: string, ten: string, soNgay = 1): T {
+  const t = ten.normalize('NFC').replace(/\s+/g, ' ').trim()
+  if (!t) return l
+  const n = Math.max(1, Math.min(Math.round(soNgay) || 1, soNgayConLai(l, ngay)))
+  const moi = Array.from({ length: n }, (_, i) => ({ id: newId(), ngay: congNgay(ngay, i), ten: t, xong: false }))
+  return { ...l, nhiemVu: [...(l.nhiemVu ?? []), ...moi] }
+}
+
+/** Sửa một task theo id (đánh dấu xong, đổi tên) */
+export function suaNhiemVu<T extends Pick<LopGiang, 'nhiemVu'>>(l: T, id: string, p: Partial<Omit<NhiemVu, 'id'>>): T {
+  return { ...l, nhiemVu: (l.nhiemVu ?? []).map((v) => (v.id === id ? { ...v, ...p } : v)) }
+}
+
+export function xoaNhiemVu<T extends Pick<LopGiang, 'nhiemVu'>>(l: T, id: string): T {
+  return { ...l, nhiemVu: (l.nhiemVu ?? []).filter((v) => v.id !== id) }
+}
+
+/** Đổi ngày bắt đầu của lịch: task dời theo cùng số ngày (task ngày thứ 2 vẫn là ngày thứ 2) */
+export function doiNgayLich<T extends Pick<LopGiang, 'ngay' | 'nhiemVu'>>(l: T, ngayMoi: string): T {
+  const lech = soNgayGiua(l.ngay, ngayMoi)
+  if (!lech) return { ...l, ngay: ngayMoi }
+  return { ...l, ngay: ngayMoi, nhiemVu: (l.nhiemVu ?? []).map((v) => ({ ...v, ngay: congNgay(v.ngay, lech) })) }
+}
 
 /** Đã giảng = ngày cuối đã qua (hoặc là hôm nay và đã qua giờ kết thúc) và không bị hủy */
 export function daGiang(l: LopGiang, bayGio = new Date()): boolean {

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { luuLop, useGoiY, xoaLop } from '../lib/hooks'
 import {
-  congNgay, doanBuoi, docTien, dinhDangTien, GIO_MAC_DINH, homNay, ngayVN, TEN_BUOI, TEN_TRANG_THAI, tenLop, thu, trangThai, type Buoi, type LopGiang,
+  cacNgay, congNgay, doanBuoi, docTien, dinhDangTien, doiNgayLich, GIO_MAC_DINH, homNay, ngayVN, nhiemVuNgoaiLich, TEN_BUOI, TEN_TRANG_THAI, tenLop, thu, trangThai, xoaNhiemVu, type Buoi, type LopGiang,
 } from '../lib/model'
+import { DemTask, TaskNgay } from './NhiemVu'
 import { lanTruoc, lienHeGanDay, mucTienHayGap, timTrung, trungGio } from '../lib/tinh'
 
 interface Props {
@@ -146,13 +147,13 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
             <span className="lbl">{l.congViec ? 'Ngày' : 'Ngày giảng'} — {thu(l.ngay)} {ngayVN(l.ngay)}</span>
             <Hang>
               {ngayNhanh.map((n, i) => (
-                <Chip key={n} chon={l.ngay === n} onClick={() => dat({ ngay: n })}>
+                <Chip key={n} chon={l.ngay === n} onClick={() => setL((x) => doiNgayLich(x, n))}>
                   {i === 0 ? 'Hôm nay' : i === 1 ? 'Mai' : `${thu(n)} ${ngayVN(n, false)}`}
                 </Chip>
               ))}
               <label className={`relative shrink-0 rounded-full border px-3 py-1.5 text-sm ${ngayNhanh.includes(l.ngay) ? 'border-slate-300 text-slate-700' : 'border-teal-700 bg-teal-700 text-white'}`}>
                 📅 {ngayNhanh.includes(l.ngay) ? 'Ngày khác' : ngayVN(l.ngay, false)}
-                <input type="date" className="absolute inset-0 cursor-pointer opacity-0" onClick={(e) => e.currentTarget.showPicker?.()} value={l.ngay} onChange={(e) => e.target.value && dat({ ngay: e.target.value })} />
+                <input type="date" className="absolute inset-0 cursor-pointer opacity-0" onClick={(e) => e.currentTarget.showPicker?.()} value={l.ngay} onChange={(e) => { const v = e.target.value; if (v) setL((x) => doiNgayLich(x, v)) }} />
               </label>
             </Hang>
             <Hang>
@@ -207,6 +208,35 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
                 <span className="lbl">Ghi chú</span>
                 <textarea className="inp h-16" value={l.ghiChu} onChange={(e) => dat({ ghiChu: e.target.value })} />
               </label>
+            </section>
+          )}
+
+          {l.congViec && (
+            /* ----- Task làm việc từng ngày ----- */
+            <section className="space-y-2">
+              <span className="lbl flex items-center gap-2">Task từng ngày <DemTask l={l} /></span>
+              {l.soNgay > 1 && <p className="text-xs text-slate-500">Chọn “x ngày” khi thêm để tự lên task đó cho các ngày sau.</p>}
+              <div className="space-y-3">
+                {cacNgay(l).map((n) => (
+                  <div key={n} className="rounded-md border border-violet-100 bg-violet-50/40 p-2">
+                    <TaskNgay l={l} ngay={n} onDoi={setL} coTieuDe />
+                  </div>
+                ))}
+              </div>
+              {nhiemVuNgoaiLich(l).length > 0 && (
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-2 text-sm">
+                  <p className="text-xs font-semibold text-amber-800">Task nằm ngoài các ngày của lịch (lịch vừa bị rút ngắn):</p>
+                  <ul className="mt-1 space-y-0.5">
+                    {nhiemVuNgoaiLich(l).map((v) => (
+                      <li key={v.id} className="flex items-center gap-2">
+                        <span className="text-xs text-slate-500">{ngayVN(v.ngay, false)}</span>
+                        <span className="flex-1">{v.ten}</span>
+                        <button type="button" className="text-xs text-red-600" onClick={() => setL((x) => xoaNhiemVu(x, v.id))}>Xoá</button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </section>
           )}
 

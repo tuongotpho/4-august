@@ -150,7 +150,7 @@ describe.skipIf(!coGiaLap)('Firebase giả lập', () => {
     const mai = new Date(Date.now() + 7 * 3600_000 + 86400_000).toISOString().slice(0, 10)
     await thatFetch(`${DB}/users/${a.uid}/lop/mai1`, {
       method: 'PATCH', headers: { Authorization: `Bearer ${a.idToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: Object.fromEntries(Object.entries(lopMoi({ id: 'mai1', ngay: mai, khachHang: 'Lớp ngày mai', gioBD: '08:00', gioKT: '11:00' })).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'boolean' ? { booleanValue: v } : v === null ? { nullValue: null } : { stringValue: v }])) }),
+      body: JSON.stringify({ fields: Object.fromEntries(Object.entries(lopMoi({ id: 'mai1', ngay: mai, khachHang: 'Lớp ngày mai', gioBD: '08:00', gioKT: '11:00' })).map(([k, v]) => [k, Array.isArray(v) ? { arrayValue: {} } : typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'boolean' ? { booleanValue: v } : v === null ? { nullValue: null } : { stringValue: v }])) }),
     })
     expect((await xuLy(new Request('http://localhost/cron/nhac'))).status).toBe(401)
     const r = await xuLy(new Request('http://localhost/cron/nhac', { headers: { authorization: 'Bearer cron' } }))
