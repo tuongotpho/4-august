@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { lapBaoCaoNam, TEN_NHOM_TT, tenViec, type NhomTt } from '../lib/baoCaoNam'
+import { baoCaoNamCsv, lapBaoCaoNam, TEN_NHOM_TT, tenViec, type NhomTt } from '../lib/baoCaoNam'
 import { fmtDate, today } from '../lib/dates'
+import { downloadBlob } from '../lib/hooks'
 import { formatMoney } from '../lib/numberToWords'
 import { nhanTrangThai } from '../lib/status'
 import type { Dossier, Settings } from '../lib/types'
@@ -66,6 +67,7 @@ export default function BaoCaoNam({ list, settings, namDau, dsNam, onClose }: { 
         </label>
         <span className="ml-auto" />
         <span className="hidden text-xs text-slate-500 md:inline">Hộp in mở ra → chọn máy in "Lưu dưới dạng PDF"</span>
+        <button className="btn" onClick={() => downloadBlob(baoCaoNamCsv(bc, nhanTrangThai, fmtDate), `Bao cao thanh toan hoa don nam ${nam}.csv`)}>⬇ Xuất Excel</button>
         <button className="btn-primary" onClick={inRa}>🖨 In / Lưu PDF</button>
         <button className="btn" onClick={onClose}>Đóng</button>
       </div>

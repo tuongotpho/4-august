@@ -150,3 +150,46 @@ export function lapBaoCaoNam(list: Dossier[], nam: number, canhBaoSauNgay = 15):
     nhanXet,
   }
 }
+
+/** Báo cáo năm dạng CSV (mở bằng Excel): các bảng của báo cáo xếp chồng, cuối cùng là bảng kê hóa đơn. */
+export function baoCaoNamCsv(bc: BaoCaoNam, nhanTrangThai: (d: Dossier, s: StatusKey) => string, ngay: (s: string) => string): Blob {
+  const o = (v: unknown) => {
+    const s = String(v ?? '')
+    return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  const r = Math.round
+  const tyLe = (a: number) => (bc.tong.tongTien ? `${r((a / bc.tong.tongTien) * 100)}%` : '')
+  const dong: unknown[][] = [
+    [`BÁO CÁO TÌNH HÌNH THANH TOÁN HÓA ĐƠN NĂM ${bc.nam}`],
+    [],
+    ['I. TỔNG QUAN', 'Số hồ sơ', 'Số HĐ', 'Số tiền (đồng)', 'Tỷ lệ'],
+    ...(Object.keys(TEN_NHOM_TT) as NhomTt[]).map((k) => [TEN_NHOM_TT[k], bc.theoNhom[k].soHoSo, bc.theoNhom[k].soHd, r(bc.theoNhom[k].tongTien), tyLe(bc.theoNhom[k].tongTien)]),
+    ['Cộng', bc.tong.soHoSo, bc.tong.soHd, r(bc.tong.tongTien), '100%'],
+    [],
+    ['Nhận xét'],
+    ...bc.nhanXet.map((x) => [x]),
+    [],
+    ['II. THEO THÁNG', 'Số HĐ', 'Tổng tiền', 'Đã TT', 'Chờ KT', 'Chưa nộp'],
+    ...bc.thang.map((m) => [`Tháng ${m.thang}`, m.soHd, r(m.tongTien), r(m.daTt), r(m.choKt), r(m.chuaNop)]),
+    ['Cả năm', bc.tong.soHd, r(bc.tong.tongTien), r(bc.theoNhom.daTt.tongTien), r(bc.theoNhom.choKt.tongTien), r(bc.theoNhom.chuaNop.tongTien)],
+    [],
+    ['III. THEO CÔNG VIỆC', 'Số hồ sơ', 'Số HĐ', 'Số tiền (đồng)', 'Tỷ lệ'],
+    ...bc.theoViec.map((v) => [tenViec(v.ma), v.soHoSo, v.soHd, r(v.tongTien), tyLe(v.tongTien)]),
+    ...(bc.nhieuTag ? [['(Hồ sơ gắn nhiều việc được tính vào mỗi việc, nên cộng các dòng có thể lớn hơn tổng)']] : []),
+    [],
+    ['IV. THEO NGƯỜI ĐỀ NGHỊ', 'Số hồ sơ', 'Số HĐ', 'Số tiền (đồng)', 'Đã TT'],
+    ...bc.theoNguoiTT.map((n) => [n.ten, n.soHoSo, n.soHd, r(n.tongTien), r(n.daTt)]),
+    [],
+    ['V. NGƯỜI BÁN NHIỀU NHẤT', 'MST', 'Số HĐ', 'Số tiền (đồng)'],
+    ...bc.nguoiBan.top.map((s) => [s.ten, s.mst, s.soHd, r(s.tongTien)]),
+    ...(bc.nguoiBan.khac ? [[`${bc.nguoiBan.khac.soNguoi} người bán khác`, '', bc.nguoiBan.khac.soHd, r(bc.nguoiBan.khac.tongTien)]] : []),
+    [],
+    ['VI. HỒ SƠ CHƯA ĐƯỢC THANH TOÁN', 'Người đề nghị', 'Số tiền (đồng)', 'Đang ở bước', 'Đã chờ (ngày)'],
+    ...bc.tonDong.map((x) => [x.d.noiDung || x.d.invoices[0]?.tenNguoiBan || '(chưa đặt nội dung)', x.d.nguoiDeNghi, r(x.tongTien), nhanTrangThai(x.d, x.trangThai), x.cho ?? '']),
+    [],
+    ['PHỤ LỤC: BẢNG KÊ HÓA ĐƠN'],
+    ['STT', 'Ngày HĐ', 'Số HĐ', 'Người bán', 'MST', 'Số tiền', 'Nội dung', 'Người đề nghị', 'Trạng thái'],
+    ...[...bc.rows].reverse().map((x, i) => [i + 1, ngay(x.inv.ngayHd), x.inv.soHd, x.inv.tenNguoiBan, x.inv.mstNguoiBan, r(x.inv.tongTien || 0), x.d.noiDung, x.d.nguoiDeNghi, nhanTrangThai(x.d, x.status)]),
+  ]
+  return new Blob(['﻿' + dong.map((d) => d.map(o).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
+}

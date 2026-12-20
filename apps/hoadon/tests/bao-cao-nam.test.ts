@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { lapBaoCaoNam, tienChu } from '../src/lib/baoCaoNam'
+import { baoCaoNamCsv, lapBaoCaoNam, tienChu } from '../src/lib/baoCaoNam'
+import { fmtDate } from '../src/lib/dates'
 import { KHONG_TAG } from '../src/lib/hashtag'
 import { emptyDossier, emptyInvoice } from '../src/lib/model'
 import { nhanTrangThai } from '../src/lib/status'
@@ -57,3 +58,20 @@ describe('báo cáo năm', () => {
     expect(nhanTrangThai(hs({ hoSoCu: true, invoices: [hd('2026-01-01', 1)] }))).toBe('Chưa thanh toán')
   })
 })
+
+describe('báo cáo năm — xuất Excel (CSV)', () => {
+  it('có đủ các mục, số khớp báo cáo, bảng kê đủ hóa đơn trong năm', async () => {
+    const bc = lapBaoCaoNam([daTt, choKt, chuaNop, cu], 2026, 15)
+    const byte = new Uint8Array(await baoCaoNamCsv(bc, nhanTrangThai, fmtDate).arrayBuffer())
+    expect([...byte.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]) // BOM để Excel đọc đúng tiếng Việt
+    const dong = new TextDecoder().decode(byte).split('\r\n')
+    for (const m of ['I. TỔNG QUAN', 'II. THEO THÁNG', 'III. THEO CÔNG VIỆC', 'IV. THEO NGƯỜI ĐỀ NGHỊ', 'V. NGƯỜI BÁN NHIỀU NHẤT', 'VI. HỒ SƠ CHƯA ĐƯỢC THANH TOÁN', 'PHỤ LỤC: BẢNG KÊ HÓA ĐƠN'])
+      expect(dong.some((d) => d.startsWith(m))).toBe(true)
+    expect(dong).toContain('Cộng,3,3,7500000,100%')
+    expect(dong).toContain('Cả năm,3,7500000,4000000,1000000,2500000')
+    const ke = dong.slice(dong.indexOf('PHỤ LỤC: BẢNG KÊ HÓA ĐƠN') + 2)
+    expect(ke).toHaveLength(3)
+    expect(ke[0].startsWith('1,02/03/2026')).toBe(true) // cũ trước
+  })
+})
+

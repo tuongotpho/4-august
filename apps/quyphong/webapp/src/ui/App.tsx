@@ -25,6 +25,7 @@ import { CongNo } from './CongNo.js';
 import { FormGiaoDich } from './FormGiaoDich.js';
 import { KetNoiAI } from './KetNoiAI.js';
 import { ThongKe } from './ThongKe.js';
+import { BaoCaoNam } from './BaoCaoNam.js';
 
 export function App() {
   const fb = firebase();
@@ -79,6 +80,7 @@ function SoQuy({ store, user, onDangXuat }: { store: DataStore; user: User | nul
   /** Điện thoại: menu ⋯ ở đầu trang và phần lọc thêm (nhóm, năm, tháng…) mặc định gập. */
   const [moMenu, setMoMenu] = useState(false);
   const [moLoc, setMoLoc] = useState(false);
+  const [moBaoCao, setMoBaoCao] = useState(false);
   const [mauRieng, setMauRieng] = useState<MauNhap[] | null>(null);
   const dsMau = mauRieng ?? MAU_MAC_DINH;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -160,6 +162,9 @@ function SoQuy({ store, user, onDangXuat }: { store: DataStore; user: User | nul
             <button onClick={() => fileRef.current?.click()}>Nhập JSON</button>
             <button onClick={xuat} disabled={!daLoc.length}>
               Xuất Excel (CSV)
+            </button>
+            <button onClick={() => setMoBaoCao(true)} disabled={!so.length}>
+              Báo cáo năm
             </button>
             {user && !QUA_CONG && <button onClick={onDangXuat}>Đăng xuất</button>}
           </div>
@@ -281,7 +286,14 @@ function SoQuy({ store, user, onDangXuat }: { store: DataStore; user: User | nul
           ) : tab === 'so' ? (
             <BangSo ds={daLoc} onChon={(g) => setForm({ ban: g })} />
           ) : (
-            <ThongKe ds={daLoc} />
+            <>
+              <div className="nut-hang" style={{ marginBottom: 12 }}>
+                <button className="chinh" onClick={() => setMoBaoCao(true)} disabled={!so.length}>
+                  📄 Báo cáo năm (in / PDF / Excel)
+                </button>
+              </div>
+              <ThongKe ds={daLoc} />
+            </>
           )}
         </>
       )}
@@ -293,6 +305,7 @@ function SoQuy({ store, user, onDangXuat }: { store: DataStore; user: User | nul
       </button>
 
       {moAI && store.ai && <KetNoiAI ai={store.ai} onDong={() => setMoAI(false)} />}
+      {moBaoCao && <BaoCaoNam ds={ds ?? []} dsNam={nam} onClose={() => setMoBaoCao(false)} />}
 
       {moChonMau && (
         <ChonMau

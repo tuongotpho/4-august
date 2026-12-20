@@ -287,3 +287,40 @@ button.lien-ket { border: none; background: none; text-align: left; color: var(-
   .bang-nhom td { padding: 4px 3px; font-size: 13px; }
   .thanh-ngang { width: 25%; }
 }
+
+/* Báo cáo năm: xem như trang A4, in bằng hộp in của trình duyệt (luôn nền trắng chữ đen như giấy) */
+.bao-cao-in { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: rgb(30 41 59 / .7); }
+.thanh-bc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 16px; background: var(--the); border-bottom: 1px solid var(--vien); }
+.vung-cuon { flex: 1; overflow: auto; padding: 16px; }
+.trang-a4 { width: 210mm; max-width: 100%; margin: 0 auto; padding: 15mm 18mm; background: #fff; color: #000; box-shadow: 0 10px 30px rgb(0 0 0 / .3);
+  font-family: 'Times New Roman', Times, serif; font-size: 13px; line-height: 1.35; }
+.trang-a4 h1 { margin: 24px 0 0; text-align: center; font-size: 16px; text-transform: uppercase; }
+.trang-a4 .muc { margin-top: 18px; }
+.trang-a4 h2 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; break-after: avoid; }
+.trang-a4 ul { margin: 4px 0; padding-left: 20px; }
+.dau-vb { display: flex; justify-content: space-between; gap: 16px; text-align: center; font-size: 12px; }
+.dam { font-weight: 700; }
+.nghieng { font-style: italic; }
+.giua-dong { text-align: center; }
+.ghi-chu { margin: 4px 0 8px; font-size: 11px; font-style: italic; }
+.bang-in { width: 100%; border-collapse: collapse; font-size: 12px; }
+.bang-in th, .bang-in td { border: 1px solid #94a3b8; padding: 2px 6px; text-align: left; vertical-align: top; color: #000; }
+.bang-in th { background: #f1f5f9; font-weight: 600; white-space: nowrap; }
+.bang-in tr { break-inside: avoid; }
+.ky { display: flex; justify-content: flex-end; margin-top: 32px; padding-right: 40px; height: 100px; break-inside: avoid; }
+.phu-luc { margin-top: 32px; break-before: page; }
+@media (max-width: 700px) {
+  .vung-cuon { padding: 0; }
+  .trang-a4 { padding: 16px 12px; }
+  .trang-a4 .cuon-in { overflow-x: auto; }
+}
+@media print {
+  @page { size: A4; margin: 15mm 15mm 15mm 18mm; }
+  body.in-bao-cao { background: #fff !important; }
+  body.in-bao-cao > :not(.bao-cao-in) { display: none !important; }
+  body.in-bao-cao .bao-cao-in { position: static; display: block; background: none; }
+  body.in-bao-cao .khong-in { display: none !important; }
+  body.in-bao-cao .vung-cuon { overflow: visible; padding: 0; }
+  body.in-bao-cao .trang-a4 { width: auto; padding: 0; box-shadow: none; }
+  body.in-bao-cao * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
