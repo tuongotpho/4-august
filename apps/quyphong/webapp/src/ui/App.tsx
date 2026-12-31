@@ -7,7 +7,6 @@ import { LocalStore } from '../lib/local_store.js';
 import type { DataStore } from '../lib/store.js';
 import {
   cacNam,
-  dinhDangNgay,
   dinhDangTien,
   docJson,
   loc,
@@ -16,14 +15,18 @@ import {
   xuatCsv,
   type BoLoc,
 } from '../lib/tinh_toan.js';
-import { NHOM_CHI, NHOM_THU, type GiaoDich } from '../lib/types.js';
+import type { GiaoDich, Loai } from '../lib/types.js';
+import { dsNhom, NHOM_RIENG_TRONG, themNhom, type NhomRieng } from '../lib/nhom.js';
 import { apMau, MAU_MAC_DINH, mauTuGiaoDich, ngayTruoc, type MauNhap } from '../lib/mau_nhap.js';
 import { congNo, giaoDichTra } from '../lib/cong_no.js';
 import { taoId } from '../lib/store.js';
+import { BangSo } from './BangSo.js';
 import { ChonMau } from './ChonMau.js';
 import { CongNo } from './CongNo.js';
 import { FormGiaoDich } from './FormGiaoDich.js';
 import { KetNoiAI } from './KetNoiAI.js';
+import { QuanLyNhom } from './QuanLyNhom.js';
+import { SuaNhomNhieu } from './SuaNhomNhieu.js';
 import { ThongKe } from './ThongKe.js';
 import { BaoCaoNam } from './BaoCaoNam.js';
 
@@ -82,11 +85,27 @@ function SoQuy({ store, user, onDangXuat }: { store: DataStore; user: User | nul
   const [moLoc, setMoLoc] = useState(false);
   const [moBaoCao, setMoBaoCao] = useState(false);
   const [mauRieng, setMauRieng] = useState<MauNhap[] | null>(null);
+  /** null = chưa tải xong */
+  const [nhomDaTai, setNhomDaTai] = useState<NhomRieng | null>(null);
+  const nhomRieng = nhomDaTai ?? NHOM_RIENG_TRONG;
+  const [moNhom, setMoNhom] = useState(false);
+  /** Chọn nhiều dòng ở Sổ quỹ (null = tắt) và các dòng đang mở hộp sửa nhóm */
+  const [chon, setChon] = useState<Set<string> | null>(null);
+  const [suaNhom, setSuaNhom] = useState<GiaoDich[] | null>(null);
   const dsMau = mauRieng ?? MAU_MAC_DINH;
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => store.theoDoi(setDs, (e) => setLoi(e.message)), [store]);
   useEffect(() => store.theoDoiMau(setMauRieng), [store]);
+  useEffect(() => store.theoDoiNhom(setNhomDaTai), [store]);
+
+  const taoNhom = async (loai: Loai, ten: string) => {
+    // Chưa biết các nhóm đã có mà ghi thì sẽ đè mất chúng
+    if (!nhomDaTai) throw new Error('Đang tải danh sách nhóm, thử lại sau giây lát');
+    const kq = themNhom(nhomRieng, loai, ten);
+    await store.luuNhom(kq.rieng);
+    return kq.ten;
+  };
 
   const themMau = (g: GiaoDich) => {
     const ten = prompt('Tên mẫu (hiện trên nút)', g.noiDung.trim());
@@ -103,7 +122,11 @@ function SoQuy({ store, user, onDangXuat }: { store: DataStore; user: User | nul
   const soCanKT = so.filter((g) => g.canhBao.length).length;
   const khoanUng = useMemo(() => congNo(ds ?? [], ngayTruoc(0)), [ds]);
   const nam = cacNam(so);
-  const dsNhom = boLoc.loai === 'thu' ? NHOM_THU : boLoc.loai === 'chi' ? NHOM_CHI : [...new Set([...NHOM_THU, ...NHOM_CHI])];
+  // Kèm cả nhóm chỉ có trong giao dịch (nhập từ file) để vẫn lọc được
+  const loaiLoc: Loai[] = boLoc.loai ? [boLoc.loai] : ['thu', 'chi'];
+  const nhomLoc = [
+    ...new Set([...loaiLoc.flatMap((l) => dsNhom(l, nhomRieng)), ...so.filter((g) => loaiLoc.includes(g.loai)).map((g) => g.nhom)]),
+  ];
 
   const datLoc = (b: Partial<BoLoc>) => setBoLoc((x) => ({ ...x, ...b }));
 
@@ -245,7 +268,7 @@ function SoQuy({ store, user, onDangXuat }: { store: DataStore; user: User | nul
               </select>
               <select value={boLoc.nhom ?? ''} onChange={(e) => datLoc({ nhom: e.target.value })}>
                 <option value="">Mọi nhóm</option>
-                {dsNhom.map((n) => (
+                {nhomLoc.map((n) => (
                   <option key={n}>{n}</option>
                 ))}
               </select>
@@ -284,7 +307,14 @@ function SoQuy({ store, user, onDangXuat }: { store: DataStore; user: User | nul
               }
             />
           ) : tab === 'so' ? (
-            <BangSo ds={daLoc} onChon={(g) => setForm({ ban: g })} />
+            <BangSo
+              ds={daLoc}
+              onChon={(g) => setForm({ ban: g })}
+              onSuaNhom={setSuaNhom}
+              onQuanLyNhom={() => setMoNhom(true)}
+              chon={chon}
+              datChon={setChon}
+            />
           ) : (
             <>
               <div className="nut-hang" style={{ marginBottom: 12 }}>
@@ -307,6 +337,23 @@ function SoQuy({ store, user, onDangXuat }: { store: DataStore; user: User | nul
       {moAI && store.ai && <KetNoiAI ai={store.ai} onDong={() => setMoAI(false)} />}
       {moBaoCao && <BaoCaoNam ds={ds ?? []} dsNam={nam} onClose={() => setMoBaoCao(false)} />}
 
+      {moNhom && (
+        <QuanLyNhom rieng={nhomRieng} ds={so} dsMau={dsMau} onThem={taoNhom} onLuu={(r) => store.luuNhom(r)} onDong={() => setMoNhom(false)} />
+      )}
+      {suaNhom && (
+        <SuaNhomNhieu
+          ds={suaNhom}
+          rieng={nhomRieng}
+          onThemNhom={taoNhom}
+          onLuu={async (thayDoi) => {
+            await store.doiNhom(thayDoi);
+            setSuaNhom(null);
+            setChon(null);
+          }}
+          onDong={() => setSuaNhom(null)}
+        />
+      )}
+
       {moChonMau && (
         <ChonMau
           dsMau={dsMau}
@@ -325,67 +372,14 @@ function SoQuy({ store, user, onDangXuat }: { store: DataStore; user: User | nul
           macDinh={form.mau ? apMau(form.mau, ngayTruoc(0)) : form.macDinh}
           tenMau={form.mau ? `${form.mau.bieuTuong} ${form.mau.ten}` : form.tieuDe}
           khoanUng={khoanUng}
+          nhomRieng={nhomRieng}
+          onThemNhom={taoNhom}
           onLuu={(g) => store.luu(g)}
           onXoa={(id) => store.xoa(id)}
           onLuuMau={themMau}
           onDong={() => setForm(null)}
         />
       )}
-    </div>
-  );
-}
-
-function BangSo({ ds, onChon }: { ds: ReturnType<typeof soQuy>; onChon: (g: GiaoDich) => void }) {
-  const moiNhat = [...ds].reverse();
-  return (
-    <div className="cuon">
-      <p className="nho">{ds.length} giao dịch — bấm vào một dòng để sửa</p>
-      <table className="bang so-quy the-dt">
-        <thead>
-          <tr>
-            <th>Ngày</th>
-            <th>Nội dung</th>
-            <th className="an-dt">Nhóm</th>
-            <th className="so">Thu</th>
-            <th className="so">Chi</th>
-            <th className="so">Tồn quỹ</th>
-            <th className="an-dt">HT</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {moiNhat.map((g) => {
-            const v = g.canhBao;
-            return (
-              <tr key={g.id} onClick={() => onChon(g)}>
-                <td className="ngay">
-                  {dinhDangNgay(g.ngay)}
-                  <span className="chi-dt"> · {g.nhom}</span>
-                </td>
-                <td className="noi-dung">
-                  {g.noiDung}
-                  {(g.doiTuong || g.ghiChu) && (
-                    <div className="nho">{[g.doiTuong, g.ghiChu].filter(Boolean).join(' · ')}</div>
-                  )}
-                </td>
-                <td className="nho an-dt">{g.nhom}</td>
-                <td className="so thu tien">{g.loai === 'thu' ? dinhDangTien(g.soTien) : ''}</td>
-                <td className="so chi tien">{g.loai === 'chi' ? dinhDangTien(g.soTien) : ''}</td>
-                <td className={`so ton ${g.ton < 0 ? 'am' : ''}`}>{dinhDangTien(g.ton)}</td>
-                <td className="nho an-dt">{g.hinhThuc}</td>
-                <td className="nhan">{g.hinhThuc && <span className="nhan-tag chi-dt">{g.hinhThuc}</span>}
-                  {g.daHoan && <span className="nhan-tag hoan">Đã hoàn</span>}
-                  {v.length > 0 && (
-                    <span className="nhan-tag canh-bao" title={v.join('\n')}>
-                      !
-                    </span>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
     </div>
   );
 }

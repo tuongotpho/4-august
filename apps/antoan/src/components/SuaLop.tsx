@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { luuLop, useGoiY, xoaLop } from '../lib/hooks'
+import { useKhoaCuon } from '../lib/manHinh'
 import {
   cacNgay, congNgay, doanBuoi, docTien, dinhDangTien, doiNgayLich, GIO_MAC_DINH, homNay, ngayVN, nhiemVuNgoaiLich, TEN_BUOI, TEN_TRANG_THAI, tenLop, thu, trangThai, xoaNhiemVu, type Buoi, type LopGiang,
 } from '../lib/model'
@@ -19,7 +20,7 @@ function Chip({ chon, onClick, children }: { chon?: boolean; onClick: () => void
     <button
       type="button"
       onClick={onClick}
-      className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm ${chon ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white text-slate-700 active:bg-slate-100'}`}
+      className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm sm:px-3 sm:py-1.5 ${chon ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white text-slate-700 active:bg-slate-100'}`}
     >
       {children}
     </button>
@@ -27,12 +28,16 @@ function Chip({ chon, onClick, children }: { chon?: boolean; onClick: () => void
 }
 
 // điện thoại: một hàng vuốt ngang; máy tính (chuột không vuốt được): xuống dòng cho thấy hết
-const Hang = ({ children }: { children: React.ReactNode }) => <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">{children}</div>
+const Hang = ({ children }: { children: React.ReactNode }) => <div className="no-scrollbar -mx-3 flex gap-1.5 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">{children}</div>
+
+// điện thoại: mỗi nhóm ô là một thẻ trắng trên nền xám; máy tính: không khung
+const KHOI = 'space-y-2 rounded-xl border border-slate-200 bg-white p-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0'
 
 const trieu = (n: number) => (n % 1_000_000 === 0 ? `${n / 1_000_000}tr` : n >= 1_000_000 ? `${Math.floor(n / 1_000_000)}tr${String((n % 1_000_000) / 1000).replace(/0+$/, '')}` : `${n / 1000}k`)
 
 /** Thêm / sửa một lớp giảng. Điện thoại: chiếm cả màn hình, nút Lưu luôn ở đáy; máy tính: cửa sổ nổi. */
 export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
+  useKhoaCuon()
   const [l, setL] = useState<LopGiang>(lop)
   const [tien, setTien] = useState(l.chiPhi === null ? '' : dinhDangTien(l.chiPhi))
   const [dangLuu, setDangLuu] = useState(false)
@@ -117,10 +122,10 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
   return (
     <div className="fixed inset-0 z-40 flex justify-center bg-black/40 sm:items-start sm:overflow-y-auto sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onDong()}>
       <div className="flex h-full w-full max-w-2xl flex-col bg-white sm:h-auto sm:rounded-lg sm:shadow-xl lg:max-w-5xl">
-        <header className="flex items-center gap-2 border-b border-slate-200 px-2 py-2 sm:px-4">
-          <button className="rounded px-2 py-1 text-xl text-slate-500" onClick={onDong} aria-label="Đóng">←</button>
+        <header className="flex items-center gap-1 border-b border-slate-200 px-1 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))] sm:gap-2 sm:px-4 sm:py-2">
+          <button className="h-11 w-11 rounded text-xl text-slate-500 sm:h-auto sm:w-auto sm:px-2 sm:py-1" onClick={onDong} aria-label="Đóng">←</button>
           <h2 className="flex-1 text-lg font-semibold text-slate-800">{l.congViec ? (moi ? 'Thêm lịch công việc' : 'Sửa lịch công việc') : moi ? 'Thêm lớp' : 'Sửa lớp'}</h2>
-          <span className="chip bg-slate-100 text-slate-600">{TEN_TRANG_THAI[tt]}</span>
+          <span className="chip mr-2 bg-slate-100 text-slate-600 sm:mr-0">{TEN_TRANG_THAI[tt]}</span>
         </header>
 
         <datalist id="dl-doitac">{gy.doiTac.map((x) => <option key={x} value={x} />)}</datalist>
@@ -128,11 +133,11 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
         <datalist id="dl-khach">{gy.khachHang.slice(0, 300).map((x) => <option key={x} value={x} />)}</datalist>
         <datalist id="dl-diadiem">{gy.diaDiem.map((x) => <option key={x} value={x} />)}</datalist>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-slate-50 p-3 sm:space-y-4 sm:bg-transparent sm:px-4">
           {/* ----- Loại lịch: lớp giảng (có thù lao) hay công việc chính (chỉ đánh dấu ngày bận) ----- */}
           <section className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex gap-1.5">
+              <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto">
                 <Chip chon={!l.congViec} onClick={() => dat({ congViec: false })}>🎓 Lớp giảng</Chip>
                 <Chip chon={l.congViec} onClick={() => dat({ congViec: true })}>💼 Lịch công việc</Chip>
               </div>
@@ -140,10 +145,10 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
             </div>
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+          <div className="space-y-3 sm:space-y-4">
           {/* ----- Khi nào ----- */}
-          <section className="space-y-2">
+          <section className={KHOI}>
             <span className="lbl">{l.congViec ? 'Ngày' : 'Ngày giảng'} — {thu(l.ngay)} {ngayVN(l.ngay)}</span>
             <Hang>
               {ngayNhanh.map((n, i) => (
@@ -159,12 +164,13 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
             <Hang>
               {(Object.keys(TEN_BUOI) as Buoi[]).map((b) => <Chip key={b} chon={l.buoi === b} onClick={() => doiBuoi(b)}>{TEN_BUOI[b]}</Chip>)}
             </Hang>
-            <div className="flex items-center gap-2">
-              <input type="time" className="inp !w-32" value={l.gioBD} onChange={(e) => doiGio({ gioBD: e.target.value })} aria-label="Từ giờ" />
+            <div className="flex flex-wrap items-center gap-2">
+              <input type="time" className="inp !w-auto min-w-0 flex-1 sm:!w-32 sm:flex-none" value={l.gioBD} onChange={(e) => doiGio({ gioBD: e.target.value })} aria-label="Từ giờ" />
               <span className="text-slate-400">→</span>
-              <input type="time" className="inp !w-32" value={l.gioKT} onChange={(e) => doiGio({ gioKT: e.target.value })} aria-label="Đến giờ" />
+              <input type="time" className="inp !w-auto min-w-0 flex-1 sm:!w-32 sm:flex-none" value={l.gioKT} onChange={(e) => doiGio({ gioKT: e.target.value })} aria-label="Đến giờ" />
               {l.buoi === 'nhieu_ngay' && (
-                <label className="flex items-center gap-1 text-sm">
+                <label className="flex w-full items-center gap-2 text-sm sm:w-auto sm:gap-1">
+                  <span className="sm:hidden">Kéo dài</span>
                   <input type="number" inputMode="numeric" min={2} max={30} className="inp !w-16" value={l.soNgay} onChange={(e) => dat({ soNgay: Math.max(1, Number(e.target.value) || 1) })} /> ngày
                 </label>
               )}
@@ -173,7 +179,7 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
 
           {!l.congViec && (
           /* ----- Ai mời ----- */
-          <section className="space-y-2">
+          <section className={KHOI}>
             <span className="lbl">Người liên hệ</span>
             {ganDay.length > 0 && (
               <Hang>
@@ -193,9 +199,9 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
           )}
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3 sm:space-y-4">
           {l.congViec && (
-            <section className="space-y-2">
+            <section className={KHOI}>
               <label className="block">
                 <span className="lbl">Tên công việc *</span>
                 <input className="inp" enterKeyHint="next" value={l.noiDung} onChange={(e) => dat({ noiDung: e.target.value })} placeholder="vd: Họp giao ban, đi công trường…" />
@@ -213,7 +219,7 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
 
           {l.congViec && (
             /* ----- Task làm việc từng ngày ----- */
-            <section className="space-y-2">
+            <section className={KHOI}>
               <span className="lbl flex items-center gap-2">Task từng ngày <DemTask l={l} /></span>
               {l.soNgay > 1 && <p className="text-xs text-slate-500">Chọn “x ngày” khi thêm để tự lên task đó cho các ngày sau.</p>}
               <div className="space-y-3">
@@ -241,7 +247,7 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
           )}
 
           {!l.congViec && (<>
-          <section className="space-y-2">
+          <section className={KHOI}>
             <label className="block">
               <span className="lbl">Khách hàng (đơn vị được đào tạo) *</span>
               <input className="inp" list="dl-khach" enterKeyHint="next" autoCapitalize="words" value={l.khachHang} onChange={(e) => dat({ khachHang: e.target.value })} />
@@ -259,16 +265,16 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
           </section>
 
           {/* ----- Tiền ----- */}
-          <section className="space-y-2">
+          <section className={KHOI}>
             <span className="lbl">Thù lao</span>
             <Hang>
               {mucTien.map((m) => (
                 <Chip key={m} chon={docTien(tien) === m} onClick={() => setTien(dinhDangTien(m))}>{trieu(m)}</Chip>
               ))}
             </Hang>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
-                className="inp !w-44"
+                className="inp !w-auto min-w-0 flex-1 sm:!w-44 sm:flex-none"
                 inputMode="decimal"
                 placeholder="vd 1tr5, 1500000"
                 value={tien}
@@ -277,8 +283,8 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
               />
               <span className="text-sm text-slate-500">đ</span>
               {!moi && (
-                <label className="ml-auto flex items-center gap-2 text-sm">
-                  <input type="checkbox" className="h-5 w-5" checked={l.thanhToan === 'da'} onChange={(e) => dat({ thanhToan: e.target.checked ? 'da' : 'chua', ngayTT: e.target.checked ? l.ngayTT || homNay() : '' })} />
+                <label className="flex min-h-10 w-full items-center gap-2 text-sm sm:ml-auto sm:min-h-0 sm:w-auto">
+                  <input type="checkbox" className="h-5 w-5 accent-teal-700" checked={l.thanhToan === 'da'} onChange={(e) => dat({ thanhToan: e.target.checked ? 'da' : 'chua', ngayTT: e.target.checked ? l.ngayTT || homNay() : '' })} />
                   Đã nhận tiền
                 </label>
               )}
@@ -292,9 +298,9 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
 
           {/* ----- Ít dùng: gập lại khi thêm mới ----- */}
           {!chiTiet ? (
-            <button className="text-sm text-teal-700" onClick={() => setChiTiet(true)}>+ Nội dung, ghi chú…</button>
+            <button className="min-h-10 px-1 text-sm font-medium text-teal-700 sm:min-h-0 sm:px-0 sm:font-normal" onClick={() => setChiTiet(true)}>+ Nội dung, ghi chú…</button>
           ) : (
-            <section className="space-y-2">
+            <section className={KHOI}>
               <label className="block">
                 <span className="lbl">Nội dung / chủ đề</span>
                 <input className="inp" value={l.noiDung} onChange={(e) => dat({ noiDung: e.target.value })} placeholder="vd: nhóm 3, làm việc trên cao…" />
@@ -322,11 +328,12 @@ export default function SuaLop({ lop, tatCa, moi, onDong }: Props) {
         </div>
 
         <footer className="space-y-1 border-t border-slate-200 px-4 py-2" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}>
+          {l.eventId && <p className="text-center text-xs text-slate-400 sm:hidden">📅 có trên Google Calendar</p>}
           {loi && <p className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">{loi}</p>}
           <div className="flex items-center gap-2">
             {!moi && <button className="btn-danger !py-2.5" onClick={() => void xoa()}>Xoá</button>}
-            {l.eventId && <span className="text-xs text-slate-400">📅 có trên Google Calendar</span>}
-            <button className="btn-primary ml-auto min-w-32 !py-2.5 !text-base" disabled={dangLuu} onClick={() => void luu()}>{dangLuu ? 'Đang lưu…' : 'Lưu'}</button>
+            {l.eventId && <span className="hidden text-xs text-slate-400 sm:inline">📅 có trên Google Calendar</span>}
+            <button className="btn-primary min-w-32 flex-1 !py-2.5 !text-base sm:ml-auto sm:flex-none" disabled={dangLuu} onClick={() => void luu()}>{dangLuu ? 'Đang lưu…' : 'Lưu'}</button>
           </div>
         </footer>
       </div>

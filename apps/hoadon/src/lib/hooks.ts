@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { banDoQuy, type BanDoQuy, type KhoanThu } from './quy'
 import { bangRuiRo, type BangRuiRo, type DsRuiRo } from './ruiRo'
-import { store } from './store'
+import { soQuy, store } from './store'
 import { DEFAULT_SETTINGS, type Dossier, type Settings, type TemplateKind } from './types'
 
 export function useDossiers(): Dossier[] | null {
@@ -12,6 +13,25 @@ export function useDossiers(): Dossier[] | null {
     return huy
   }, [])
   return list
+}
+
+/** Khoản thu bên Quỹ phòng; ds null = chưa tải xong hoặc không đọc được (xem loi). */
+export interface Quy {
+  ds: KhoanThu[] | null
+  banDo: BanDoQuy
+  loi: string
+}
+export function useQuy(): Quy {
+  const [q, setQ] = useState<Quy>({ ds: null, banDo: new Map(), loi: '' })
+  useEffect(
+    () =>
+      soQuy.theoDoi(
+        (ds) => setQ({ ds, banDo: banDoQuy(ds), loi: '' }),
+        (e) => setQ({ ds: null, banDo: new Map(), loi: e.message }),
+      ),
+    [],
+  )
+  return q
 }
 
 export function useSettings(): Settings {

@@ -3,6 +3,7 @@ import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signO
 import { getFirestore } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage'
 import { FirebaseStore } from './store/FirebaseStore'
+import { FirebaseSoQuy } from './store/QuyStore'
 
 // Mã cấu hình web của Firebase — loại được phép công khai (chỉ để nhận diện dự án).
 // Bảo mật nằm ở firestore.rules: mỗi tài khoản chỉ đọc/ghi được users/{uid}/ của mình.
@@ -21,6 +22,9 @@ export const auth = getAuth(app)
 // Database riêng "hoadon" (dự án dùng chung với app khác). Chỉ chạy online — không cất bản đệm trên máy.
 const db = getFirestore(app, 'hoadon')
 
+// Sổ của app Quỹ phòng (cùng dự án, cùng tài khoản) — chỉ dùng để hạch toán hóa đơn thành khoản thu
+const dbQuy = getFirestore(app, 'quyphong')
+
 // Kho file riêng "hoadon-npsc" (PDF/XML/ảnh hóa đơn) — quy tắc riêng trong storage.rules
 const storage = getStorage(app, 'gs://hoadon-npsc')
 
@@ -34,6 +38,10 @@ export async function dangNhapGoogle() {
 
 export async function dangXuat() {
   await signOut(auth)
+}
+
+export function soQuyFor(u: User) {
+  return new FirebaseSoQuy(dbQuy, u.uid)
 }
 
 export function storeFor(u: User) {

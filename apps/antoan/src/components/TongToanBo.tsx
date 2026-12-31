@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { dinhDangTien, homNay, ngayVN, type LopGiang } from '../lib/model'
+import { useDienThoai } from '../lib/manHinh'
 import { tongDenNay, type CachChia } from '../lib/tinh'
+import DsTien from './DsTien'
 
 const trieu = (n: number) => (n / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })
 
@@ -24,6 +26,7 @@ function gon(phu: string): string {
 export default function TongToanBo({ ds, onLoc }: { ds: LopGiang[]; onLoc: (loc: { doiTac?: string; lienHe?: string; tim?: string; nam: string }) => void }) {
   const [chia, setChia] = useState<CachChia>('doiTac')
   const [het, setHet] = useState(false)
+  const dienThoai = useDienThoai()
   const dong = useMemo(() => tongDenNay(ds, chia), [ds, chia])
   const tong = useMemo(() => dong.reduce((s, d) => ({ soLop: s.soLop + d.soLop, tien: s.tien + d.tien, daTT: s.daTT + d.daTT }), { soLop: 0, tien: 0, daTT: 0 }), [dong])
   const dem = useMemo(() => Object.fromEntries(CACH.map(([k]) => [k, tongDenNay(ds, k).length])) as Record<CachChia, number>, [ds])
@@ -68,14 +71,15 @@ export default function TongToanBo({ ds, onLoc }: { ds: LopGiang[]; onLoc: (loc:
         ))}
       </div>
 
-      <div className="mb-2 flex flex-wrap gap-1">
+      <div className="no-scrollbar -mx-3 mb-2 flex gap-1.5 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:gap-1 sm:px-0">
         {CACH.map(([k, t]) => (
-          <button key={k} onClick={() => { setChia(k); setHet(false) }} className={`rounded-md px-2.5 py-1 text-sm ${chia === k ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
+          <button key={k} onClick={() => { setChia(k); setHet(false) }} className={`shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm sm:px-2.5 sm:py-1 ${chia === k ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
             Theo {t.toLowerCase()} <span className="opacity-70">({dem[k]})</span>
           </button>
         ))}
       </div>
 
+      {dienThoai ? <DsTien ds={hien.map((d) => ({ ...d, phu: gon(d.phu) }))} onBam={bamDuoc ? loc : undefined} /> : (
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead className="text-left text-xs text-slate-500">
@@ -125,8 +129,9 @@ export default function TongToanBo({ ds, onLoc }: { ds: LopGiang[]; onLoc: (loc:
           </tfoot>
         </table>
       </div>
+      )}
       {dong.length > MOT_TRANG && (
-        <button className="mt-2 text-sm text-teal-700 hover:underline" onClick={() => setHet(!het)}>
+        <button className="mt-2 min-h-10 text-sm text-teal-700 hover:underline sm:min-h-0" onClick={() => setHet(!het)}>
           {het ? 'Thu gọn' : `Xem đủ ${dong.length} dòng`}
         </button>
       )}

@@ -3,7 +3,9 @@ import { nhanTien, ngayTruoc, TIEN_NHANH } from '../lib/mau_nhap.js';
 import { taoId } from '../lib/store.js';
 import { chieuUng, type KhoanUng } from '../lib/cong_no.js';
 import { dinhDangNgay, dinhDangTien, docTien } from '../lib/tinh_toan.js';
-import { NHOM_CHI, NHOM_CHI_UNG, NHOM_HOAN, NHOM_THU, type GiaoDich, type Loai } from '../lib/types.js';
+import { dsNhom, type NhomRieng } from '../lib/nhom.js';
+import { ChonNhom } from './ChonNhom.js';
+import { NHOM_CHI_UNG, NHOM_HOAN, type GiaoDich, type Loai } from '../lib/types.js';
 
 interface Props {
   /** Giao dịch đang sửa (null = thêm mới). */
@@ -16,6 +18,9 @@ interface Props {
   onLuuMau?: (g: GiaoDich) => void;
   /** Công nợ ứng của cả sổ — để chọn khoản mà dòng này trả / hoàn */
   khoanUng?: KhoanUng[];
+  nhomRieng: NhomRieng;
+  /** Tạo nhóm mới, trả tên đã lưu */
+  onThemNhom: (loai: Loai, ten: string) => Promise<string>;
   onDong: () => void;
 }
 
@@ -32,7 +37,7 @@ const trong = (): GiaoDich => ({
   nhom: 'Khác',
 });
 
-export function FormGiaoDich({ ban, macDinh, tenMau, onLuu, onXoa, onLuuMau, khoanUng = [], onDong }: Props) {
+export function FormGiaoDich({ ban, macDinh, tenMau, onLuu, onXoa, onLuuMau, khoanUng = [], nhomRieng, onThemNhom, onDong }: Props) {
   const goc = () => (macDinh ? { ...macDinh, id: taoId() } : trong());
   const [g, setG] = useState<GiaoDich>(ban ?? goc());
   const [tienChu, setTienChu] = useState(() => {
@@ -52,10 +57,9 @@ export function FormGiaoDich({ ban, macDinh, tenMau, onLuu, onXoa, onLuuMau, kho
     (macDinh && macDinh.soTien == null ? oTien : oNoiDung).current?.focus();
   }, []);
 
-  const dsNhom = g.loai === 'thu' ? NHOM_THU : NHOM_CHI;
   const doi = <K extends keyof GiaoDich>(k: K, v: GiaoDich[K]) => setG((x) => ({ ...x, [k]: v }));
   const doiLoai = (l: Loai) =>
-    setG((x) => ({ ...x, loai: l, hoanCho: undefined, nhom: (l === 'thu' ? NHOM_THU : NHOM_CHI).includes(x.nhom) ? x.nhom : 'Khác' }));
+    setG((x) => ({ ...x, loai: l, hoanCho: undefined, nhom: dsNhom(l, nhomRieng).includes(x.nhom) ? x.nhom : 'Khác' }));
 
   // Trả / hoàn ứng: chi trả cho khoản người khác ứng cho phòng, thu hoàn cho khoản phòng đã ứng ra
   const coTheTra = !!g.hoanCho || (g.loai === 'chi' ? g.nhom === NHOM_CHI_UNG : g.nhom === NHOM_HOAN);
@@ -205,11 +209,7 @@ export function FormGiaoDich({ ban, macDinh, tenMau, onLuu, onXoa, onLuuMau, kho
           <>
             <label>
               Nhóm
-              <select value={g.nhom} onChange={(e) => doi('nhom', e.target.value)}>
-                {dsNhom.map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
+              <ChonNhom loai={g.loai} rieng={nhomRieng} value={g.nhom} onChon={(n) => doi('nhom', n)} onThem={onThemNhom} />
             </label>
             <label>
               {g.loai === 'thu' ? 'Đơn vị / người nộp' : 'Người nhận'}

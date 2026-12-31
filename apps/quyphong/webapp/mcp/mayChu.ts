@@ -8,7 +8,7 @@ import type { DuLieu, NoiGhi } from './congCu.js';
 
 const HUONG_DAN = `Sổ quỹ phòng Kỹ thuật An toàn (KTAT): mỗi GIAO DỊCH là một khoản THU (tiền vào quỹ: thưởng, hoàn ứng, được chúc tết, thanh toán hóa đơn…) hoặc CHI (sinh nhật, liên hoan, chúc tết, công tác, đề tài/sáng kiến…).
 - Tiền: đồng (VND), số nguyên. Ngày: yyyy-mm-dd, giờ Việt Nam. Tồn quỹ = tổng thu − tổng chi, có thể âm.
-- Mỗi giao dịch thuộc một NHÓM cố định (xem nhom_thu / nhom_chi trong tong_quan). hinh_thuc: CK = chuyển khoản, TM = tiền mặt.
+- Mỗi giao dịch thuộc một NHÓM trong danh sách (xem nhom_thu / nhom_chi trong tong_quan, gồm cả nhóm người dùng tự tạo trên web app). hinh_thuc: CK = chuyển khoản, TM = tiền mặt.
 - CÔNG NỢ ỨNG (cong_no): thu nhóm "Ứng, vay" = người ứng tiền cho phòng (phòng phải trả); chi nhóm "Ứng, vay, trả" = phòng ứng tiền cho người (phải thu hồi). Dòng trả / hoàn ghi hoan_cho = id khoản ứng; da_hoan = khoản ứng cũ coi như đã xong.
 - MẪU NHẬP (danh_sach_mau): khoản hay gặp đã điền sẵn loại, nhóm, hình thức — người dùng nói "sinh nhật sếp Nam 3 triệu" thì dùng mẫu "Sinh nhật".
 - Bắt đầu bằng tong_quan. Số liệu chỉ lấy từ dữ liệu — thiếu thì nói thiếu, KHÔNG đoán.

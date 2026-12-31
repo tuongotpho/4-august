@@ -4,7 +4,7 @@ import { dossiersToCsv } from '../lib/csv'
 import { fmtDate, today } from '../lib/dates'
 import { sapXep, XEP_MAC_DINH, type CachXep, type KieuXep } from '../lib/status'
 import { docLaiDiaChi, docLaiHoSoTrong, emptyDossier, filesToInvoices, laDiaChiCut, laHoSoTrong } from '../lib/dossierOps'
-import { downloadBlob, useDossiers, useRuiRo, useSettings } from '../lib/hooks'
+import { downloadBlob, useDossiers, useQuy, useRuiRo, useSettings } from '../lib/hooks'
 import { traHoaDon } from '../lib/ruiRo'
 import { formatMoney } from '../lib/numberToWords'
 import {
@@ -17,6 +17,7 @@ import { KHONG_TAG, TAG_MAC_DINH } from '../lib/hashtag'
 import { store } from '../lib/store'
 import type { Dossier } from '../lib/types'
 import FileDrop from './FileDrop'
+import HachToanQuy, { NhanQuy } from './HachToanQuy'
 import GanTagHangLoat from './GanTagHangLoat'
 import NhapHoaDonCu from './NhapHoaDonCu'
 import SuaNgayHangLoat from './SuaNgayHangLoat'
@@ -44,6 +45,9 @@ export default function DossierList({ onOpen }: { onOpen: (id: string, ds?: stri
   const list = useDossiers()
   const settings = useSettings()
   const ruiRo = useRuiRo().bang
+  const quy = useQuy()
+  const banDoQuy = quy.ds ? quy.banDo : undefined
+  const [hachToan, setHachToan] = useState<string[] | null>(null) // mã hồ sơ đang mở hộp hạch toán vào Quỹ phòng
   const [loc, setLocState] = useState<BoLoc>(docBoLoc)
   const setLoc = (p: Partial<BoLoc>) =>
     setLocState((cu) => {
@@ -112,13 +116,14 @@ export default function DossierList({ onOpen }: { onOpen: (id: string, ds?: stri
 
   // Hàng tag đếm theo bộ lọc khác (không theo tag) — để bấm đổi tag
   const tagStats = useMemo(
-    () => demTag((list ?? []).filter((d) => hopTrangThai(d, loc.trangThai) && hopKy(d, loc.nam, loc.thang) && hopTuKhoa(d, loc.q))),
-    [list, loc],
+    () => demTag((list ?? []).filter((d) => hopTrangThai(d, loc.trangThai, banDoQuy) && hopKy(d, loc.nam, loc.thang) && hopTuKhoa(d, loc.q))),
+    [list, loc, banDoQuy],
   )
   const years = useMemo(() => namCoHoSo(list ?? []), [list])
   const dsTinh = useMemo(() => demTinh((list ?? []).flatMap((d) => d.invoices)), [list])
 
-  const shown = useMemo(() => sapXep(locHoSo(list ?? [], loc), xep), [list, loc, xep])
+  const shown = useMemo(() => sapXep(locHoSo(list ?? [], loc, banDoQuy), xep), [list, loc, xep, banDoQuy])
+  const soChuaQuy = useMemo(() => (list ?? []).filter((d) => hopTrangThai(d, 'chuaQuy', banDoQuy)).length, [list, banDoQuy])
   const tongShown = useMemo(() => shown.reduce((a, d) => a + totalOf(d), 0), [shown])
   // xếp theo ngày HĐ thì chia nhóm theo tháng, mỗi tháng có dòng cộng tiền
   const nhom = useMemo(() => (xep.theo === 'ngayHd' ? nhomTheoThang(shown) : [{ khoa: '*', nhan: '', ds: shown, tongTien: tongShown }]), [shown, xep.theo, tongShown])
@@ -307,6 +312,9 @@ Không lấy lại được (trừ khi có bản sao lưu .zip).`,
                 {STATUS_LABEL[k]}
               </option>
             ))}
+            <option value="chuaQuy">Đã thanh toán, chưa vào quỹ{banDoQuy ? ` (${soChuaQuy})` : ''}</option>
+            <option value="daQuy">Đã vào quỹ</option>
+            <option value="boQuaQuy">Không cần vào quỹ</option>
           </select>
           <select
             className="inp w-auto"
@@ -421,6 +429,9 @@ Không lấy lại được (trừ khi có bản sao lưu .zip).`,
                 Bỏ chọn
               </button>
               <div className="ml-auto flex flex-wrap gap-2">
+                <button className="btn !py-1" onClick={() => setHachToan([...chon])} title="Ghi các hồ sơ đã được thanh toán thành khoản thu bên app Quỹ phòng">
+                  💰 Vào quỹ
+                </button>
                 <button className="btn !py-1" onClick={() => setLichTuan(true)} title="Xuất file Word đăng ký lịch công tác tuần từ các hồ sơ đã chọn (có xem trước)">
                   📅 Lịch tuần
                 </button>
@@ -440,6 +451,9 @@ Không lấy lại được (trừ khi có bản sao lưu .zip).`,
       )}
 
       {suaNgay && <SuaNgayHangLoat ids={[...chon]} onClose={() => setSuaNgay(false)} />}
+      {hachToan && (
+        <HachToanQuy ds={list.filter((d) => hachToan.includes(d.id))} tatCa={list} quy={quy} luu={(d) => store.saveDossier({ ...d, updatedAt: Date.now() })} onClose={() => setHachToan(null)} onXong={() => setChon(new Set())} />
+      )}
       {ganTag && <GanTagHangLoat ds={daChon} tatCa={list} onClose={() => setGanTag(false)} />}
       {lichTuan && (
         <Suspense fallback={null}>
@@ -501,6 +515,7 @@ Không lấy lại được (trừ khi có bản sao lưu .zip).`,
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_COLOR[st]}`}>{nhanTrangThai(d, st)}</span>
                           {wait != null && wait > 0 && <span className="text-[11px] text-slate-400">chờ {wait} ngày</span>}
+                          <NhanQuy d={d} quy={quy} tatCa={list} onMo={() => setHachToan([d.id])} />
                           <TagChips tags={d.tags} />
                           {d.invoices.some((i) => traHoaDon(i, ruiRo)) && (
                             <span className="rounded bg-red-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">⛔ DN rủi ro</span>
@@ -629,6 +644,9 @@ Không lấy lại được (trừ khi có bản sao lưu .zip).`,
                           <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_COLOR[st]}`}>{nhanTrangThai(d, st)} ▾</span>
                         </SuaTrangThai>
                         {wait != null && wait > 0 && <div className="mt-0.5 text-xs text-slate-400">chờ {wait} ngày</div>}
+                        <div className="mt-1" onClick={(e) => e.stopPropagation()}>
+                          <NhanQuy d={d} quy={quy} tatCa={list} onMo={() => setHachToan([d.id])} />
+                        </div>
                       </td>
                     </tr>
                   )

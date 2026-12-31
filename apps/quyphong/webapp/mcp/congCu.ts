@@ -5,11 +5,13 @@ import { apMau, ngayTruoc, type MauNhap } from '../src/lib/mau_nhap.js';
 import { taoId } from '../src/lib/store.js';
 import { congNo, tongCongNo, traHopLe, type KhoanUng } from '../src/lib/cong_no.js';
 import { canhBao, docTien, loc, soQuy, theoNhom, theoThang, tong, type DongSo } from '../src/lib/tinh_toan.js';
-import { NHOM_CHI, NHOM_THU, type GiaoDich, type HinhThuc, type Loai } from '../src/lib/types.js';
+import { dsNhom, type NhomRieng } from '../src/lib/nhom.js';
+import type { GiaoDich, HinhThuc, Loai } from '../src/lib/types.js';
 
 export interface DuLieu {
   giaoDich: GiaoDich[];
   mau: MauNhap[];
+  nhomRieng: NhomRieng;
 }
 
 export interface NoiGhi {
@@ -59,8 +61,8 @@ function timGiaoDich(d: DuLieu, id: string): GiaoDich {
   return g;
 }
 
-function kiemNhom(loai: Loai, nhom: string) {
-  const ds = loai === 'thu' ? NHOM_THU : NHOM_CHI;
+function kiemNhom(d: DuLieu, loai: Loai, nhom: string) {
+  const ds = dsNhom(loai, d.nhomRieng);
   if (!ds.includes(nhom)) throw new Error(`Nhóm "${nhom}" không có trong nhóm ${loai}. Chọn một trong: ${ds.join(' | ')}`);
 }
 
@@ -102,8 +104,8 @@ export function tongQuan(d: DuLieu) {
       return { phong_dang_no: n.phongNo, dang_o_ngoai: n.noPhong, ton_quy_khi_thanh_toan_het: t.ton - n.phongNo + n.noPhong };
     })(),
     gan_day: [...so].reverse().slice(0, 8).map(dong),
-    nhom_thu: NHOM_THU,
-    nhom_chi: NHOM_CHI,
+    nhom_thu: dsNhom('thu', d.nhomRieng),
+    nhom_chi: dsNhom('chi', d.nhomRieng),
   };
 }
 
@@ -255,7 +257,7 @@ export async function themGiaoDich(d: DuLieu, ghi: NoiGhi, a: ThamSoThem) {
   };
   if (!g.noiDung) throw new Error('Thiếu nội dung giao dịch');
   if (g.soTien == null) throw new Error('Thiếu số tiền');
-  kiemNhom(g.loai, g.nhom);
+  kiemNhom(d, g.loai, g.nhom);
   kiemHoanCho(d, g);
 
   // Chặn nhập trùng: cùng ngày, cùng loại, cùng số tiền, nội dung gần giống
@@ -312,7 +314,7 @@ export async function suaGiaoDich(d: DuLieu, ghi: NoiGhi, a: ThamSoSua) {
   if (a.da_hoan !== undefined) moi.daHoan = a.da_hoan;
   if (a.hoan_cho !== undefined) moi.hoanCho = a.hoan_cho || undefined;
   // Đổi thu <-> chi mà nhóm cũ không hợp thì báo, không tự đoán
-  kiemNhom(moi.loai, moi.nhom);
+  kiemNhom(d, moi.loai, moi.nhom);
   kiemHoanCho(d, moi);
 
   const doi = (Object.keys(moi) as (keyof GiaoDich)[])

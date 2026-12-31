@@ -1,10 +1,11 @@
 import { chuanTag, KHONG_TAG } from './hashtag.js'
+import { boQuaQuy, canHachToan, type BanDoQuy } from './quy.js'
 import { firstInvoiceDate, statusOf, totalOf, type StatusKey } from './status.js'
 import { tinhHoSo } from './tinh.js'
 import type { Dossier } from './types.js'
 
 /** Bộ lọc danh sách hồ sơ (màn Hồ sơ thanh toán). */
-export type LocTrangThai = StatusKey | 'all' | 'chuaXong' | 'cu'
+export type LocTrangThai = StatusKey | 'all' | 'chuaXong' | 'cu' | 'chuaQuy' | 'daQuy' | 'boQuaQuy'
 export interface BoLoc {
   trangThai: LocTrangThai
   tag: string | null // mã tag, hoặc KHONG_TAG = hồ sơ chưa gắn tag
@@ -36,11 +37,15 @@ function chuTimKiem(d: Dossier): string {
   )
 }
 
-export function hopTrangThai(d: Dossier, t: LocTrangThai): boolean {
+/** quy: sổ Quỹ phòng (chưa có thì các mục lọc theo quỹ không ra hồ sơ nào). */
+export function hopTrangThai(d: Dossier, t: LocTrangThai, quy?: BanDoQuy): boolean {
   const s = statusOf(d)
   if (t === 'all') return true
   if (t === 'chuaXong') return s !== 'daTt'
   if (t === 'cu') return d.hoSoCu
+  if (t === 'chuaQuy') return !!quy && canHachToan(d, quy)
+  if (t === 'boQuaQuy') return !!quy && boQuaQuy(d, quy)
+  if (t === 'daQuy') return !!quy?.has(d.id)
   return s === t
 }
 
@@ -67,8 +72,8 @@ export function hopTuKhoa(d: Dossier, q: string): boolean {
 
 export const hopTinh = (d: Dossier, tinh: string | null | undefined) => !tinh || tinhHoSo(d).includes(tinh)
 
-export function locHoSo(list: Dossier[], b: BoLoc): Dossier[] {
-  return list.filter((d) => hopTrangThai(d, b.trangThai) && hopTag(d, b.tag) && hopKy(d, b.nam, b.thang) && hopTinh(d, b.tinh) && hopTuKhoa(d, b.q))
+export function locHoSo(list: Dossier[], b: BoLoc, quy?: BanDoQuy): Dossier[] {
+  return list.filter((d) => hopTrangThai(d, b.trangThai, quy) && hopTag(d, b.tag) && hopKy(d, b.nam, b.thang) && hopTinh(d, b.tinh) && hopTuKhoa(d, b.q))
 }
 
 /** Đang lọc khác mặc định (để hiện nút "Bỏ lọc"). */

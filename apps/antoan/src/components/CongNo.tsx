@@ -25,25 +25,29 @@ export default function CongNo({ ds, onMo }: { ds: LopGiang[]; onMo: (l: LopGian
       <div className="card flex flex-wrap items-center gap-3 !p-3">
         <div>
           <div className="text-xs text-slate-500">Tổng chờ thanh toán</div>
-          <div className="text-xl font-bold text-amber-700">{dinhDangTien(tong)} đ</div>
+          <div className="text-2xl font-bold tabular-nums text-amber-700 sm:text-xl">{dinhDangTien(tong)} đ</div>
         </div>
         <div className="text-sm text-slate-600">{nhom.reduce((s, n) => s + n.lop.length, 0)} lớp · {nhom.length} đối tác</div>
         {thieu.length > 0 && <div className="chip bg-red-100 text-red-700">{thieu.length} lớp chưa ghi thù lao</div>}
-        <label className="ml-auto flex items-center gap-2 text-sm">
+        <label className="flex w-full items-center justify-between gap-2 border-t border-slate-100 pt-2 text-sm sm:ml-auto sm:w-auto sm:border-0 sm:pt-0">
           Ngày nhận tiền <input type="date" className="inp !w-40" value={ngayTT} onChange={(e) => setNgayTT(e.target.value)} />
         </label>
       </div>
       {/* màn rộng: 2 cột để số tiền không bị đẩy xa tên lớp */}
-      <div className="grid items-start gap-3 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
       {nhom.map((n) => (
         <div key={n.doiTac} className="card !p-3">
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-slate-800">{n.doiTac}</h3>
             <span className="text-sm text-slate-600">{n.lop.length} lớp · <b>{dinhDangTien(n.tong)} đ</b></span>
             <span className={`chip ${n.soNgayCho > 30 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>chờ {n.soNgayCho} ngày</span>
-            <button className="btn ml-auto !py-0.5 !text-xs" onClick={() => void nhanTien(n.lop)}>✓ Đã nhận tiền cả nhóm</button>
+            <button className="btn hidden !py-0.5 !text-xs sm:ml-auto sm:inline-flex" onClick={() => void nhanTien(n.lop)}>✓ Đã nhận tiền cả nhóm</button>
           </div>
-          {n.lop.map((l) => <DongLop key={l.id} l={l} onMo={onMo} />)}
+          <div className="divide-y divide-slate-100 sm:divide-y-0">
+            {n.lop.map((l) => <DongLop key={l.id} l={l} onMo={onMo} />)}
+          </div>
+          {/* điện thoại: nút to ở cuối nhóm, xem hết các lớp rồi mới bấm */}
+          <button className="btn mt-2 w-full !py-2.5 sm:hidden" onClick={() => void nhanTien(n.lop)}>✓ Đã nhận tiền cả nhóm</button>
         </div>
       ))}
       </div>

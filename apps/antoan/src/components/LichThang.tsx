@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { caCuaLop, caTrongNgay, congNgay, demNhiemVu, dinhDangTien, DS_CA, homNay, ngayCuoi, ngayVN, TEN_BUOI, TEN_CA, tenCa, tenLop, thu, thuLao, trangThai, type BanCa, type Ca, type LopGiang } from '../lib/model'
 import { luuLop } from '../lib/hooks'
+import { useDienThoai } from '../lib/manHinh'
 import { DemTask, TaskNgay } from './NhiemVu'
 import { MAU_TRANG_THAI, NhanTrangThai, VIEN_TRANG_THAI } from './TheLop'
 
@@ -82,10 +83,11 @@ function TheLopNgay({ l, onMo, coNgay = false, ngay }: { l: LopGiang; onMo: (l: 
   )
 }
 
-export default function LichThang({ ds, onMo, onThem }: { ds: LopGiang[]; onMo: (l: LopGiang) => void; onThem: (ngay: string, congViec?: boolean) => void }) {
+export default function LichThang({ ds, onMo, onThem, chon, setChon }: { ds: LopGiang[]; onMo: (l: LopGiang) => void; onThem: (ngay: string, congViec?: boolean) => void; chon: string; setChon: (ngay: string) => void }) {
+  const dienThoai = useDienThoai()
+  const vuot = useRef<{ x: number; y: number } | null>(null)
   const hn = homNay()
-  const [thang, setThang] = useState(hn.slice(0, 7))
-  const [chon, setChon] = useState(hn)
+  const [thang, setThang] = useState(chon.slice(0, 7))
 
   // mỗi ngày -> các lớp diễn ra ngày đó (lớp nhiều ngày hiện ở mọi ngày)
   const theoNgay = useMemo(() => {
@@ -120,6 +122,8 @@ export default function LichThang({ ds, onMo, onThem }: { ds: LopGiang[]; onMo: 
   const soViecChon = lopChon.length - soLopChon
   /** Ngày bận công việc chính (không tính việc đã hủy) -> tô nền ô ngày */
   const banViec = (n: string) => (theoNgay.get(n) ?? []).some((l) => l.congViec && !l.huy)
+  /** Có lớp đã giảng chưa nhận tiền / chưa ghi thù lao -> chấm cam (lịch điện thoại không đủ chỗ ghi tên lớp) */
+  const conNo = (n: string) => (theoNgay.get(n) ?? []).some((l) => ['cho_tien', 'thieu_thu_lao'].includes(trangThai(l)))
   const caChon = caTrongNgay(lopChon)
   const caDay = DS_CA.filter((c) => caChon[c] === 'lop')
   const caTrong = DS_CA.filter((c) => !caChon[c])
@@ -127,20 +131,47 @@ export default function LichThang({ ds, onMo, onThem }: { ds: LopGiang[]; onMo: 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
       <div className="card min-w-0 !p-2 sm:!p-4">
-        <div className="mb-2 flex items-center gap-2">
-          <button className="btn !px-2" onClick={() => doiThang(-1)} aria-label="Tháng trước">‹</button>
-          <h2 className="text-center font-semibold whitespace-nowrap text-slate-800 sm:min-w-36">Tháng {thang.slice(5)}/{thang.slice(0, 4)}</h2>
-          <button className="btn !px-2" onClick={() => doiThang(1)} aria-label="Tháng sau">›</button>
+        <div className="mb-2 flex flex-wrap items-center gap-x-1 gap-y-1 sm:flex-nowrap sm:gap-2">
+          <button className="btn w-10 !px-2 sm:w-auto" onClick={() => doiThang(-1)} aria-label="Tháng trước">‹</button>
+          <h2 className="flex-1 text-center font-semibold whitespace-nowrap text-slate-800 sm:min-w-36 sm:flex-none">Tháng {thang.slice(5)}/{thang.slice(0, 4)}</h2>
+          <button className="btn w-10 !px-2 sm:w-auto" onClick={() => doiThang(1)} aria-label="Tháng sau">›</button>
           <button className="btn whitespace-nowrap" onClick={() => { setThang(hn.slice(0, 7)); setChon(hn) }}>Hôm nay</button>
-          <span className="ml-auto text-right text-xs text-slate-500">
+          <span className="w-full text-center text-xs text-slate-500 sm:ml-auto sm:w-auto sm:text-right">
             {lopThang.length} lớp · {lopThang.reduce((s, l) => s + thuLao(l), 0).toLocaleString('vi-VN')} đ{viecThang > 0 && ` · ${viecThang} việc`}
           </span>
         </div>
-        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-md border border-slate-200 bg-slate-200 text-xs">
-          {THU.map((t) => <div key={t} className="bg-slate-50 py-1 text-center font-medium text-slate-500">{t}</div>)}
+        <div
+          className="grid grid-cols-7 overflow-hidden text-xs sm:gap-px sm:rounded-md sm:border sm:border-slate-200 sm:bg-slate-200"
+          // điện thoại: vuốt ngang trên lịch để đổi tháng
+          onTouchStart={(e) => { vuot.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null }}
+          onTouchEnd={(e) => {
+            const dau = vuot.current
+            vuot.current = null
+            if (!dau) return
+            const dx = e.changedTouches[0].clientX - dau.x
+            const dy = e.changedTouches[0].clientY - dau.y
+            if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) doiThang(dx < 0 ? 1 : -1)
+          }}
+        >
+          {THU.map((t) => <div key={t} className="py-1 text-center sm:bg-slate-50 font-medium text-slate-500">{t}</div>)}
           {hienO.map((n) => {
             const lop = theoNgay.get(n) ?? []
             const ngoai = !n.startsWith(thang)
+            if (dienThoai) {
+              return (
+                <button
+                  key={n}
+                  onClick={() => setChon(n)}
+                  aria-pressed={chon === n}
+                  aria-label={`${thu(n)} ${ngayVN(n)}${lop.length ? `, ${lop.length} lịch` : ''}${conNo(n) ? ', còn chờ tiền' : ''}`}
+                  className={`relative flex h-13 flex-col items-center justify-center gap-1 rounded-lg ${banViec(n) ? 'bg-violet-50' : ''} ${ngoai ? 'opacity-40' : ''} ${chon === n ? 'ring-2 ring-inset ring-teal-600' : ''}`}
+                >
+                  <span className={`grid h-7 min-w-7 place-items-center rounded-full text-base tabular-nums ${n === hn ? 'bg-teal-700 font-bold text-white' : lop.length ? 'font-semibold text-slate-900' : 'text-slate-500'}`}>{Number(n.slice(8))}</span>
+                  <span className="h-2">{lop.some((l) => !l.huy) && <DaiCa ca={caTrongNgay(lop)} />}</span>
+                  {conNo(n) && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-500" />}
+                </button>
+              )
+            }
             return (
               <button
                 key={n}
@@ -162,7 +193,15 @@ export default function LichThang({ ds, onMo, onThem }: { ds: LopGiang[]; onMo: 
             )
           })}
         </div>
-        <p className="mt-2 text-xs text-slate-400">
+        {dienThoai && (
+          <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-slate-500">
+            <span className="flex items-center gap-1"><span className={`h-2 w-2.5 rounded-sm ${MAU_CA.lop}`} /> dạy</span>
+            <span className="flex items-center gap-1"><span className={`h-2 w-2.5 rounded-sm ${MAU_CA.viec}`} /> bận việc</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-500" /> chờ tiền</span>
+            <span>3 ô: sáng · chiều · tối</span>
+          </p>
+        )}
+        <p className="mt-2 hidden text-xs text-slate-400 sm:block">
           Chạm vào ngày để xem lịch; nút “+ Lớp” / “+ Việc” ở khung ngày để thêm (máy tính: bấm đúp vào ngày).
           <span className="ml-1 inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm border border-violet-200 bg-violet-50" /> nền tím = ngày bận công việc chính.</span>
           <span className="ml-1 inline-flex flex-wrap items-center gap-1">
@@ -183,7 +222,7 @@ export default function LichThang({ ds, onMo, onThem }: { ds: LopGiang[]; onMo: 
                 <p className="text-xs text-slate-500">
                   {soLopChon > 0 && `${soLopChon} lớp · ${lopChon.reduce((s, l) => s + thuLao(l), 0).toLocaleString('vi-VN')} đ`}
                   {soLopChon > 0 && soViecChon > 0 && ' · '}
-                  {soViecChon > 0 && <span className="font-medium text-violet-700">💼 bận công việc</span>}
+                  {soViecChon > 0 && <span className="whitespace-nowrap font-medium text-violet-700">💼 bận công việc</span>}
                 </p>
               )}
               {lopChon.some((l) => !l.huy) && (

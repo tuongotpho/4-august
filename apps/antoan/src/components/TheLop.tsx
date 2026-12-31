@@ -28,15 +28,15 @@ export function NhanTrangThai({ l }: { l: LopGiang }) {
 /** Một dòng lớp gọn (dùng ở "Sắp tới", công nợ, ngày được chọn) */
 export function DongLop({ l, onMo, coNgay = true }: { l: LopGiang; onMo: (l: LopGiang) => void; coNgay?: boolean }) {
   return (
-    <button className="flex w-full items-start gap-3 rounded-md px-2 py-1.5 text-left hover:bg-slate-50" onClick={() => onMo(l)}>
+    <button className="flex w-full items-start gap-3 rounded-md px-0 py-2.5 text-left sm:px-2 sm:py-1.5 hover:bg-slate-50" onClick={() => onMo(l)}>
       {coNgay && (
-        <span className="w-16 shrink-0 text-center">
+        <span className="w-11 shrink-0 text-center sm:w-16">
           <span className="block text-xs text-slate-500">{thu(l.ngay)}</span>
           <span className="block font-semibold text-slate-800">{ngayVN(l.ngay, false)}</span>
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-slate-800">
+        <span className="line-clamp-2 font-medium leading-snug text-slate-800 sm:block sm:truncate sm:leading-normal">
           {l.congViec ? '💼 ' : l.hinhThuc === 'online' && '💻 '}
           {tenLop(l)}
           {l.congViec && <DemTask l={l} className="ml-1.5" />}
@@ -47,7 +47,8 @@ export function DongLop({ l, onMo, coNgay = true }: { l: LopGiang; onMo: (l: Lop
       </span>
       <span className="shrink-0 text-right">
         {!l.congViec && <span className="block text-sm text-slate-700">{dinhDangTien(l.chiPhi)}</span>}
-        <NhanTrangThai l={l} />
+        {/* điện thoại: đang ở trang Công nợ thì khỏi lặp nhãn "Chờ thanh toán", nhường chỗ cho tên */}
+        <span className={trangThai(l) === 'cho_tien' ? 'hidden sm:inline' : ''}><NhanTrangThai l={l} /></span>
       </span>
     </button>
   )

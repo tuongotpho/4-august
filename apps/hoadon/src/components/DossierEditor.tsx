@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fmtDate, today } from '../lib/dates'
 import { emptyInvoice, filesToInvoices } from '../lib/dossierOps'
-import { downloadBlob, loadTemplate, rememberOption, safeFileName, TEMPLATE_INFO, useRuiRo, useSettings } from '../lib/hooks'
+import { downloadBlob, loadTemplate, rememberOption, safeFileName, TEMPLATE_INFO, useDossiers, useQuy, useRuiRo, useSettings } from '../lib/hooks'
 import { moTaRuiRo, traHoaDon } from '../lib/ruiRo'
 import { moTaHangCam, timHangCam } from '../lib/hangCam'
 import { banDoThayThe, biLienQuan, moTaBiLienQuan, type BanDoThayThe } from '../lib/thayThe'
@@ -16,6 +16,7 @@ import type { Dossier, Invoice, TemplateKind } from '../lib/types'
 import ChoiceInput from './ChoiceInput'
 import FileDrop from './FileDrop'
 import FileViewer from './FileViewer'
+import HachToanQuy, { NhanQuy } from './HachToanQuy'
 import InvoiceCard from './InvoiceCard'
 import PreviewModal from './PreviewModal'
 import MoneyInput from './MoneyInput'
@@ -37,6 +38,9 @@ export interface KeHoSo {
 export default function DossierEditor({ id, onClose, ke }: { id: string; onClose: () => void; ke?: KeHoSo }) {
   const settings = useSettings()
   const ruiRo = useRuiRo()
+  const quy = useQuy()
+  const tatCa = useDossiers()
+  const [hachToan, setHachToan] = useState(false)
   const [d, setD] = useState<Dossier | null>(null)
   const [saved, setSaved] = useState(true)
   const [exporting, setExporting] = useState(false)
@@ -239,6 +243,8 @@ Anh có chắc vẫn xuất tờ trình / đề nghị thanh toán?`,
           ← Danh sách
         </button>
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLOR[st]}`}>{STATUS_LABEL[st]}</span>
+        {tatCa && <NhanQuy d={d} quy={quy} tatCa={tatCa.map((x) => (x.id === d.id ? d : x))} onMo={() => setHachToan(true)} />}
+        {hachToan && <HachToanQuy ds={[d]} tatCa={(tatCa ?? []).map((x) => (x.id === d.id ? d : x))} quy={quy} luu={update} onClose={() => setHachToan(false)} />}
         <span className="text-xs text-slate-400">{saved ? '✓ Đã lưu' : 'Đang lưu…'}</span>
         {ke && ke.tong > 1 && (
           <span className="ml-auto inline-flex items-center gap-1 text-xs text-slate-500">

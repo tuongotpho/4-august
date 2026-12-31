@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react'
 import { dinhDangTien, homNay, type LopGiang } from '../lib/model'
 import { theoDoiTac, theoLienHe, theoNam, theoThang } from '../lib/tinh'
+import { useDienThoai } from '../lib/manHinh'
+import DsTien from './DsTien'
 import TongToanBo from './TongToanBo'
 
 const trieu = (n: number) => (n / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })
 
 /** onLoc: bấm một đối tác / người liên hệ -> sang Danh sách, lọc sẵn theo đó + năm đang xem */
 export default function TongHop({ ds, onLoc }: { ds: LopGiang[]; onLoc: (loc: { doiTac?: string; lienHe?: string; tim?: string; nam: string }) => void }) {
+  const dienThoai = useDienThoai()
   const nam = useMemo(() => theoNam(ds), [ds])
   // chon = '' -> tất cả các năm
   const [chon, setChon] = useState(homNay().slice(0, 4))
@@ -25,15 +28,15 @@ export default function TongHop({ ds, onLoc }: { ds: LopGiang[]; onLoc: (loc: { 
         <h3 className="mb-2 font-semibold text-slate-800">Theo năm</h3>
         <div className="space-y-1.5">
           {nam.map((n) => (
-            <button key={n.khoa} onClick={() => setChon(n.khoa)} className={`flex w-full items-center gap-2 rounded px-1 text-left text-sm ${n.khoa === chon ? 'bg-teal-50' : ''}`}>
-              <span className="w-12 font-medium">{n.khoa}</span>
+            <button key={n.khoa} onClick={() => setChon(n.khoa)} className={`flex w-full items-center gap-2 min-h-10 rounded px-1 text-left text-sm sm:min-h-0 ${n.khoa === chon ? 'bg-teal-50' : ''}`}>
+              <span className="w-9 font-medium sm:w-12">{n.khoa}</span>
               <span className="h-5 flex-1 rounded bg-slate-100">
                 <span className="block h-5 rounded bg-teal-600" style={{ width: `${(n.tien / maxNam) * 100}%` }} />
               </span>
-              <span className="w-44 text-right text-slate-700">{trieu(n.tien)} tr · {n.soLop} lớp</span>
+              <span className="w-32 text-right tabular-nums text-slate-700 sm:w-44">{trieu(n.tien)} tr · {n.soLop} lớp</span>
             </button>
           ))}
-          <button onClick={() => setChon('')} className={`flex w-full items-center gap-2 rounded border-t border-slate-200 px-1 pt-1.5 text-left text-sm font-semibold ${chon === '' ? 'bg-teal-50' : ''}`}>
+          <button onClick={() => setChon('')} className={`flex w-full items-center gap-2 min-h-10 rounded border-t border-slate-200 px-1 pt-1.5 sm:min-h-0 text-left text-sm font-semibold ${chon === '' ? 'bg-teal-50' : ''}`}>
             <span className="flex-1">Tất cả {nam.length} năm{nam.length > 0 && ` (${nam[0].khoa}–${nam[nam.length - 1].khoa})`}</span>
             <span className="text-right text-slate-800">{trieu(tong.tien)} tr · {tong.soLop} lớp</span>
           </button>
@@ -43,10 +46,11 @@ export default function TongHop({ ds, onLoc }: { ds: LopGiang[]; onLoc: (loc: { 
       {chon === '' && <TongToanBo ds={ds} onLoc={onLoc} />}
 
       {/* dưới: trái = người liên hệ; phải = theo tháng ở trên, đối tác ở dưới */}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="space-y-4">
             <div className="card !p-3">
               <h3 className="mb-2 font-semibold text-slate-800">{tenKy} theo người liên hệ</h3>
+              {dienThoai ? <DsTien ds={lh.map((d) => ({ ...d, phu: d.doiTac }))} onBam={(k) => onLoc({ lienHe: k, nam: chon })} /> : (
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-slate-500">
                   <tr><th className="py-1">Người liên hệ</th><th className="py-1 text-right">Lớp</th><th className="py-1 text-right">Thù lao</th><th className="py-1 text-right">Chưa nhận</th></tr>
@@ -65,6 +69,7 @@ export default function TongHop({ ds, onLoc }: { ds: LopGiang[]; onLoc: (loc: { 
                   ))}
                 </tbody>
               </table>
+              )}
               <p className="mt-2 text-xs text-slate-400">Bấm vào một người để xem danh sách lớp họ giao.</p>
             </div>
         </div>
@@ -93,7 +98,7 @@ export default function TongHop({ ds, onLoc }: { ds: LopGiang[]; onLoc: (loc: { 
               </div>
             ) : (
             <div className="card !p-3">
-              <div className="mb-2 flex items-baseline justify-between">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
                 <h3 className="font-semibold text-slate-800">Năm {chon} theo tháng</h3>
                 {tongNam && (
                   <span className="text-sm text-slate-600">
@@ -119,6 +124,7 @@ export default function TongHop({ ds, onLoc }: { ds: LopGiang[]; onLoc: (loc: { 
 
             <div className="card !p-3">
               <h3 className="mb-2 font-semibold text-slate-800">{tenKy} theo đối tác</h3>
+              {dienThoai ? <DsTien ds={dt} onBam={(k) => onLoc({ doiTac: k, nam: chon })} /> : (
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-slate-500">
                   <tr><th className="py-1">Đối tác</th><th className="py-1 text-right">Lớp</th><th className="py-1 text-right">Thù lao</th><th className="py-1 text-right">Chưa nhận</th></tr>
@@ -134,6 +140,7 @@ export default function TongHop({ ds, onLoc }: { ds: LopGiang[]; onLoc: (loc: { 
                   ))}
                 </tbody>
               </table>
+              )}
               <p className="mt-2 text-xs text-slate-400">Bấm vào một đối tác để xem danh sách lớp.</p>
             </div>
 

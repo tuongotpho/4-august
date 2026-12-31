@@ -8,6 +8,7 @@ import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInWithCredential 
 import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
 import { FirestoreStore } from './firestore_store.js';
 import { MAU_MAC_DINH, type MauNhap } from './mau_nhap.js';
+import type { NhomRieng } from './nhom.js';
 import type { GiaoDich } from './types.js';
 
 const coEmu = !!process.env.FIRESTORE_EMULATOR_HOST;
@@ -61,6 +62,17 @@ describe.skipIf(!coEmu)('FirestoreStore trên emulator (database quyphong)', () 
     expect(await cho<MauNhap[] | null>((cb) => s.theoDoiMau(cb), (x) => x?.length === 3)).toHaveLength(3);
     await s.luuMau(null);
     expect(await cho<MauNhap[] | null>((cb) => s.theoDoiMau(cb), (x) => x === null)).toBeNull();
+
+    // Nhóm tự tạo + sửa nhóm hàng loạt (quá 1 lô 450): chỉ đổi ô nhóm
+    expect(await cho<NhomRieng>((cb) => s.theoDoiNhom(cb), () => true)).toEqual({ thu: [], chi: [] });
+    await s.luuNhom({ thu: [], chi: ['Đào tạo'] });
+    expect(await cho<NhomRieng>((cb) => s.theoDoiNhom(cb), (x) => x.chi.length === 1)).toEqual({ thu: [], chi: ['Đào tạo'] });
+    const nhieu = Array.from({ length: 460 }, (_, i) => gd(`n${i}`, i));
+    await s.nhap(nhieu, false);
+    await s.doiNhom(nhieu.map((g) => ({ id: g.id, nhom: 'Đào tạo' })));
+    ds = await cho<GiaoDich[]>((cb) => s.theoDoi(cb), (x) => x.filter((g) => g.nhom === 'Đào tạo').length === 460);
+    expect(ds.find((g) => g.id === 'n459')).toMatchObject({ ...gd('n459', 459), nhom: 'Đào tạo' });
+    expect(ds.find((g) => g.id === 'y')?.nhom).toBe('Khác');
 
     // Quy tắc: B không đọc / ghi được dữ liệu của A
     await expect(getDoc(doc(b.db, 'users', a.uid, 'giao_dich', 'y'))).rejects.toThrow(/permission|false for/i);

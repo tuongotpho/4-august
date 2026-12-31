@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
+import BangDuoi from './components/BangDuoi'
 import CaiDatPage from './components/CaiDatPage'
 import CongNo from './components/CongNo'
 import DanhSach, { type LocBanDau } from './components/DanhSach'
@@ -9,7 +10,7 @@ import SuaLop from './components/SuaLop'
 import TongHop from './components/TongHop'
 import { MO_CAI_DAT, QUA_CONG, TRANG_CHU, veTrangChuDangNhap } from './lib/cong'
 import { dongBoNen, useLoiLich, useLop } from './lib/hooks'
-import { GIO_MAC_DINH, homNay, lopMoi, type LopGiang } from './lib/model'
+import { GIO_MAC_DINH, homNay, lopMoi, ngayVN, thu, type LopGiang } from './lib/model'
 import { CHUA_DANG_NHAP, setStore } from './lib/store'
 import { congNo } from './lib/tinh'
 
@@ -92,6 +93,9 @@ function ManHinh({ user }: { user: User }) {
   const [tab, setTab] = useState<Tab>(MO_CAI_DAT ? 'caiDat' : 'lich')
   const [sua, setSua] = useState<{ lop: LopGiang; moi: boolean } | null>(null)
   const [danTin, setDanTin] = useState(false)
+  const [bangThem, setBangThem] = useState(false)
+  // Ngày đang chọn ở Lịch: giữ khi đổi tab, nút + trên điện thoại thêm vào đúng ngày này
+  const [ngayChon, setNgayChon] = useState(homNay)
   // Bộ lọc mang từ trang Tổng hợp sang Danh sách; đổi `lan` để Danh sách dựng lại với bộ lọc mới
   const [loc, setLoc] = useState<LocBanDau & { lan: number }>()
 
@@ -120,15 +124,22 @@ function ManHinh({ user }: { user: User }) {
     // Qua cổng chung: Cài đặt mở từ trang chủ (?cai-dat), không nằm trên thanh tab
     ...(QUA_CONG ? [] : [['caiDat', '⚙️', 'Cài đặt'] as [Tab, string, string]]),
   ]
+  // Điện thoại: 2 tab · nút + · 2 tab; Cài đặt nằm ở góc phải đầu trang
+  const tabDuoi = TABS.filter(([k]) => k !== 'caiDat')
+  const ngayThem = tab === 'lich' ? ngayChon : homNay()
+  const chonTab = (k: Tab) => {
+    setTab(k)
+    scrollTo(0, 0)
+  }
   const mo = (l: LopGiang) => setSua({ lop: l, moi: !ds.some((x) => x.id === l.id) })
   const them = (ngay = homNay(), congViec = false) =>
     setSua({ lop: lopMoi({ ngay, congViec, ...(congViec ? { buoi: 'ca_ngay', gioBD: GIO_MAC_DINH.ca_ngay[0], gioKT: GIO_MAC_DINH.ca_ngay[1] } : { gioBD: GIO_MAC_DINH.sang[0], gioKT: GIO_MAC_DINH.sang[1] }) }), moi: true })
 
   return (
     <div className="w-full p-2 pb-24 sm:p-4 lg:px-6">
-      <header className="mb-3 flex items-center gap-2 pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-20 -mx-2 mb-2 flex items-center gap-2 bg-slate-50/95 px-2 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] backdrop-blur sm:static sm:mx-0 sm:mb-3 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-[env(safe-area-inset-top)] sm:backdrop-blur-none">
         {QUA_CONG && <NutTrangChu />}
-        <h1 className="flex items-center gap-2 text-lg font-bold text-slate-800"><img src="icon.svg" alt="" className="h-7 w-7" />Quản lý công việc</h1>
+        <h1 className="flex items-center gap-2 text-lg font-bold text-slate-800"><img src="icon.svg" alt="" className="h-7 w-7" /><span className="hidden sm:inline">Quản lý công việc</span><span className="sm:hidden">{tab === 'lich' ? 'Lịch công việc' : TABS.find(([k]) => k === tab)?.[2].replace(/ \(.*\)$/, '') ?? 'Cài đặt'}</span></h1>
         {/* máy tính: tab ở trên; điện thoại: thanh tab dưới đáy */}
         <nav className="ml-4 hidden gap-1 sm:flex">
           {TABS.map(([k, icon, ten]) => (
@@ -139,6 +150,9 @@ function ManHinh({ user }: { user: User }) {
         </nav>
         <span className="flex-1" />
         <button className="btn" onClick={() => setDanTin(true)}>📋 <span className="hidden sm:inline">Dán tin nhắn</span><span className="sm:hidden">Dán tin</span></button>
+        {!QUA_CONG && (
+          <button className={`grid h-10 w-10 place-items-center rounded-md text-xl sm:hidden ${tab === 'caiDat' ? 'bg-teal-100' : ''}`} onClick={() => chonTab('caiDat')} aria-label="Cài đặt">⚙️</button>
+        )}
         <button className="btn-primary hidden sm:inline-flex" onClick={() => them()}>+ Thêm lớp</button>
         {/* Qua cổng chung: đăng xuất ở trang chủ (nút nhà góc trái) */}
         {!QUA_CONG && (
@@ -147,27 +161,26 @@ function ManHinh({ user }: { user: User }) {
       </header>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white/95 backdrop-blur sm:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        {TABS.map(([k, icon, ten]) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex flex-1 flex-col items-center py-1.5 text-[11px] ${tab === k ? 'font-semibold text-teal-700' : 'text-slate-500'}`}>
-            <span className="text-lg leading-6">{icon}</span>
-            {ten.replace(/ \(.*\)$/, '')}
-            {k === 'congNo' && soNo > 0 && <span className="absolute ml-6 -mt-0.5 rounded-full bg-amber-500 px-1 text-[10px] text-white">{soNo}</span>}
-          </button>
+        {tabDuoi.map(([k, icon, ten], i) => (
+          <Fragment key={k}>
+            {i === 2 && (
+              <button className="flex flex-1 items-center justify-center" onClick={() => setBangThem(true)} aria-label="Thêm lịch">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-teal-700 text-3xl leading-none text-white shadow active:bg-teal-800">+</span>
+              </button>
+            )}
+            <button onClick={() => chonTab(k)} aria-current={tab === k ? 'page' : undefined} className={`relative flex min-h-14 flex-1 flex-col items-center justify-center text-xs ${tab === k ? 'font-semibold text-teal-700' : 'text-slate-500'}`}>
+              {tab === k && <span className="absolute inset-x-4 top-0 h-0.5 rounded-b bg-teal-700" />}
+              <span className="text-lg leading-6">{icon}</span>
+              {ten.replace(/ \(.*\)$/, '')}
+              {k === 'congNo' && soNo > 0 && <span className="absolute left-1/2 top-1 ml-1.5 rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold leading-4 text-white">{soNo}</span>}
+            </button>
+          </Fragment>
         ))}
       </nav>
-      {/* nút + nổi trên điện thoại */}
-      <button
-        className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-teal-700 text-3xl text-white shadow-lg active:bg-teal-800 sm:hidden"
-        style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
-        onClick={() => them()}
-        aria-label="Thêm lớp"
-      >
-        +
-      </button>
 
       {loiLich && <p className="mb-2 rounded bg-amber-50 px-3 py-1.5 text-xs text-amber-800">📅 Chưa đồng bộ được Google Calendar: {loiLich}</p>}
 
-      {tab === 'lich' && <LichThang ds={ds} onMo={mo} onThem={them} />}
+      {tab === 'lich' && <LichThang ds={ds} onMo={mo} onThem={them} chon={ngayChon} setChon={setNgayChon} />}
       {tab === 'danhSach' && <DanhSach key={loc?.lan ?? 0} ds={ds} onMo={mo} locBanDau={loc} />}
       {tab === 'congNo' && <CongNo ds={ds} onMo={mo} />}
       {tab === 'tongHop' && (
@@ -184,6 +197,23 @@ function ManHinh({ user }: { user: User }) {
 
       <BanQuyen />
 
+      {bangThem && (
+        <BangDuoi tieuDe={`Thêm vào ${thu(ngayThem)} ${ngayVN(ngayThem)}`} onDong={() => setBangThem(false)}>
+          {([
+            ['🎓', 'Lớp giảng', 'Có đối tác, khách hàng, thù lao', () => them(ngayThem)],
+            ['💼', 'Lịch công việc', 'Đánh dấu ngày bận, lên task từng ngày', () => them(ngayThem, true)],
+            ['📋', 'Dán tin nhắn', 'AI đọc tin Zalo rồi tự điền ngày, giờ', () => setDanTin(true)],
+          ] as const).map(([icon, ten, moTa, lam]) => (
+            <button key={ten} className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left active:bg-slate-100" onClick={() => { setBangThem(false); lam() }}>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-xl">{icon}</span>
+              <span>
+                <span className="block font-medium text-slate-800">{ten}</span>
+                <span className="block text-xs text-slate-500">{moTa}</span>
+              </span>
+            </button>
+          ))}
+        </BangDuoi>
+      )}
       {danTin && <DanTin onDong={() => setDanTin(false)} onMo={(l) => setSua({ lop: l, moi: true })} />}
       {sua && <SuaLop key={sua.lop.id} lop={sua.lop} moi={sua.moi} tatCa={ds} onDong={() => setSua(null)} />}
     </div>
