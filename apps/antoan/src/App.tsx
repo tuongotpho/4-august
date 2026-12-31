@@ -6,6 +6,7 @@ import CongNo from './components/CongNo'
 import DanhSach, { type LocBanDau } from './components/DanhSach'
 import DanTin from './components/DanTin'
 import LichThang from './components/LichThang'
+import NamGiang from './components/NamGiang'
 import SuaLop from './components/SuaLop'
 import TongHop from './components/TongHop'
 import { MO_CAI_DAT, QUA_CONG, TRANG_CHU, veTrangChuDangNhap } from './lib/cong'
@@ -14,7 +15,7 @@ import { GIO_MAC_DINH, homNay, lopMoi, ngayVN, thu, type LopGiang } from './lib/
 import { CHUA_DANG_NHAP, setStore } from './lib/store'
 import { congNo } from './lib/tinh'
 
-type Tab = 'lich' | 'danhSach' | 'congNo' | 'tongHop' | 'caiDat'
+type Tab = 'lich' | 'danhSach' | 'congNo' | 'tongHop' | 'namGiang' | 'caiDat'
 type Mode = { kind: 'checking' } | { kind: 'login' } | { kind: 'cloud'; user: User }
 
 const fb = () => import('./lib/firebase')
@@ -121,11 +122,13 @@ function ManHinh({ user }: { user: User }) {
     ['danhSach', '📋', 'Danh sách'],
     ['congNo', '💰', `Công nợ${soNo ? ` (${soNo})` : ''}`],
     ['tongHop', '📊', 'Tổng hợp'],
+    ['namGiang', '🎨', 'Năm giảng'],
     // Qua cổng chung: Cài đặt mở từ trang chủ (?cai-dat), không nằm trên thanh tab
     ...(QUA_CONG ? [] : [['caiDat', '⚙️', 'Cài đặt'] as [Tab, string, string]]),
   ]
-  // Điện thoại: 2 tab · nút + · 2 tab; Cài đặt nằm ở góc phải đầu trang
-  const tabDuoi = TABS.filter(([k]) => k !== 'caiDat')
+  // Điện thoại: 2 tab · nút + · 2 tab; Cài đặt nằm ở góc phải đầu trang; Năm giảng mở từ Tổng hợp
+  const tabDuoi = TABS.filter(([k]) => k !== 'caiDat' && k !== 'namGiang')
+  const sangDuoi = tab === 'namGiang' ? 'tongHop' : tab
   const ngayThem = tab === 'lich' ? ngayChon : homNay()
   const chonTab = (k: Tab) => {
     setTab(k)
@@ -168,8 +171,8 @@ function ManHinh({ user }: { user: User }) {
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-teal-700 text-3xl leading-none text-white shadow active:bg-teal-800">+</span>
               </button>
             )}
-            <button onClick={() => chonTab(k)} aria-current={tab === k ? 'page' : undefined} className={`relative flex min-h-14 flex-1 flex-col items-center justify-center text-xs ${tab === k ? 'font-semibold text-teal-700' : 'text-slate-500'}`}>
-              {tab === k && <span className="absolute inset-x-4 top-0 h-0.5 rounded-b bg-teal-700" />}
+            <button onClick={() => chonTab(k)} aria-current={sangDuoi === k ? 'page' : undefined} className={`relative flex min-h-14 flex-1 flex-col items-center justify-center text-xs ${sangDuoi === k ? 'font-semibold text-teal-700' : 'text-slate-500'}`}>
+              {sangDuoi === k && <span className="absolute inset-x-4 top-0 h-0.5 rounded-b bg-teal-700" />}
               <span className="text-lg leading-6">{icon}</span>
               {ten.replace(/ \(.*\)$/, '')}
               {k === 'congNo' && soNo > 0 && <span className="absolute left-1/2 top-1 ml-1.5 rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold leading-4 text-white">{soNo}</span>}
@@ -183,6 +186,14 @@ function ManHinh({ user }: { user: User }) {
       {tab === 'lich' && <LichThang ds={ds} onMo={mo} onThem={them} chon={ngayChon} setChon={setNgayChon} />}
       {tab === 'danhSach' && <DanhSach key={loc?.lan ?? 0} ds={ds} onMo={mo} locBanDau={loc} />}
       {tab === 'congNo' && <CongNo ds={ds} onMo={mo} />}
+      {tab === 'namGiang' && <NamGiang ds={ds} onMo={mo} />}
+      {tab === 'tongHop' && (
+        <button className="card mb-3 flex w-full items-center gap-3 !p-3 text-left active:bg-slate-100 sm:hidden" onClick={() => chonTab('namGiang')}>
+          <span className="text-xl">🎨</span>
+          <span className="flex-1 text-sm font-medium text-slate-800">Năm giảng: cả năm trong một tấm ảnh</span>
+          <span className="text-slate-400">›</span>
+        </button>
+      )}
       {tab === 'tongHop' && (
         <TongHop
           ds={ds}
