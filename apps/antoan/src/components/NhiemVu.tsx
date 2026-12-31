@@ -16,10 +16,10 @@ export function DemTask({ l, ngay, className = '' }: { l: LopGiang; ngay?: strin
 /** Một dòng task: ô tick + tên + nút xoá */
 function DongTask({ v, onTick, onXoa }: { v: NhiemVu; onTick: (xong: boolean) => void; onXoa: () => void }) {
   return (
-    <li className="group flex items-start gap-2 py-0.5">
-      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-violet-600" checked={v.xong} onChange={(e) => onTick(e.target.checked)} aria-label={`Xong: ${v.ten}`} />
-      <span className={`min-w-0 flex-1 break-words text-sm leading-5 ${v.xong ? 'text-slate-400 line-through' : 'text-slate-800'}`}>{v.ten}</span>
-      <button type="button" className="shrink-0 rounded px-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={onXoa} aria-label={`Xoá task ${v.ten}`}>×</button>
+    <li className="group flex items-start gap-2 py-2 sm:py-0.5">
+      <input type="checkbox" className="h-6 w-6 shrink-0 accent-violet-600 sm:mt-0.5 sm:h-5 sm:w-5" checked={v.xong} onChange={(e) => onTick(e.target.checked)} aria-label={`Xong: ${v.ten}`} />
+      <span className={`min-w-0 flex-1 break-words text-base leading-6 sm:text-sm sm:leading-5 ${v.xong ? 'text-slate-400 line-through' : 'text-slate-800'}`}>{v.ten}</span>
+      <button type="button" className="-my-2 h-10 w-10 shrink-0 rounded text-xl text-slate-400 sm:my-0 sm:h-auto sm:w-auto sm:px-1.5 sm:text-base hover:bg-red-50 hover:text-red-600" onClick={onXoa} aria-label={`Xoá task ${v.ten}`}>×</button>
     </li>
   )
 }
@@ -55,7 +55,7 @@ export function TaskNgay({ l, ngay, onDoi, coTieuDe = false }: { l: LopGiang; ng
       )}
       <div className="mt-1 flex flex-wrap items-center gap-1.5">
         <input
-          className="inp min-w-[10rem] flex-1 basis-40 !py-1 !text-sm"
+          className="inp min-w-[10rem] flex-1 basis-40 sm:!py-1"
           placeholder="+ Thêm task…"
           enterKeyHint="done"
           value={ten}
@@ -69,7 +69,7 @@ export function TaskNgay({ l, ngay, onDoi, coTieuDe = false }: { l: LopGiang; ng
           aria-label={`Thêm task ngày ${ngayVN(ngay)}`}
         />
         {conLai > 1 && (
-          <select className="inp !w-auto flex-1 sm:flex-none !py-1 !text-sm" value={Math.min(soNgay, conLai)} onChange={(e) => setSoNgay(Number(e.target.value))} aria-label="Lên task cho mấy ngày" title="Tự lên task này cho các ngày sau của lịch">
+          <select className="inp !w-auto flex-1 sm:flex-none sm:!py-1" value={Math.min(soNgay, conLai)} onChange={(e) => setSoNgay(Number(e.target.value))} aria-label="Lên task cho mấy ngày" title="Tự lên task này cho các ngày sau của lịch">
             {Array.from({ length: conLai }, (_, i) => i + 1).map((n) => (
               <option key={n} value={n}>{n === 1 ? 'Chỉ ngày này' : n === conLai ? `${n} ngày (hết lịch)` : `${n} ngày`}</option>
             ))}

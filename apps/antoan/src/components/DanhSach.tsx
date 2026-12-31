@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react'
 import { luuNhieuLop, taiFile } from '../lib/hooks'
+import { useDienThoai } from '../lib/manHinh'
+import BangDuoi from './BangDuoi'
+import DanhSachDienThoai from './DanhSachDienThoai'
 import { DemTask } from './NhiemVu'
 import {
   boDau, caCuaLop, dinhDangTien, homNay, ngayVN, TEN_BUOI, TEN_HINH_THUC, TEN_TRANG_THAI, tenCa, tenLop, thu, thuLao, trangThai, type LopGiang, type TrangThai,
@@ -8,6 +11,9 @@ import { NhanTrangThai } from './TheLop'
 
 /** Đối tác bỏ trống: trang Tổng hợp gom dưới tên này */
 export const CHUA_RO = '(chưa rõ)'
+
+/** Nút lọc trạng thái trên điện thoại: việc cần làm xếp trước */
+const TT_DIEN_THOAI: (TrangThai | '')[] = ['', 'sap_toi', 'cho_tien', 'thieu_thu_lao', 'cong_viec', 'xong', 'huy']
 
 export interface LocBanDau {
   nam: string
@@ -25,6 +31,9 @@ export default function DanhSach({ ds, onMo, locBanDau }: { ds: LopGiang[]; onMo
   const [tim, setTim] = useState(locBanDau?.tim ?? '')
   const [chon, setChon] = useState<Set<string>>(new Set())
   const [ngayTT, setNgayTT] = useState(homNay())
+  const dienThoai = useDienThoai()
+  const [moLoc, setMoLoc] = useState(false)
+  const [dangChon, setDangChon] = useState(false)
 
   const cacDoiTac = useMemo(() => {
     const d = [...new Set(ds.map((l) => l.doiTac).filter(Boolean))].sort()
@@ -56,7 +65,13 @@ export default function DanhSach({ ds, onMo, locBanDau }: { ds: LopGiang[]; onMo
     if (!can.length) return
     if (!confirm(`Đánh dấu ĐÃ NHẬN TIỀN ${can.length} lớp (${dinhDangTien(can.reduce((s, l) => s + (l.chiPhi ?? 0), 0))} đ), ngày nhận ${ngayVN(ngayTT)}?`)) return
     await luuNhieuLop(can.map((l) => ({ ...l, thanhToan: 'da', ngayTT })))
+    thoiChon()
+  }
+
+  const doiChon = (id: string) => setChon((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  function thoiChon() {
     setChon(new Set())
+    setDangChon(false)
   }
 
   function xuatCsv() {
@@ -70,6 +85,81 @@ export default function DanhSach({ ds, onMo, locBanDau }: { ds: LopGiang[]; onMo
     ]
     // BOM để Excel mở đúng tiếng Việt
     taiFile('﻿' + dong.map((d) => d.map(o).join(',')).join('\r\n'), `lich-${nam || 'tat-ca'}.csv`, 'text/csv;charset=utf-8')
+  }
+
+  const tomTat = `${loc.length - soViec} lớp${soViec > 0 ? ` · ${soViec} việc` : ''}`
+
+  if (dienThoai) {
+    const soLoc = [doiTac, lienHe].filter(Boolean).length
+    const chuaNhan = daChon.filter((l) => l.thanhToan !== 'da' && !l.congViec)
+    return (
+      <div className={`space-y-3 ${dangChon ? 'pb-32' : ''}`}>
+        <div className="flex gap-2">
+          <input type="search" className="inp min-w-0 flex-1" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm khách hàng, liên hệ…" aria-label="Tìm" />
+          <button className={`btn shrink-0 ${soLoc ? '!border-teal-700 !text-teal-700' : ''}`} onClick={() => setMoLoc(true)}>
+            {nam || 'Mọi năm'} · Lọc{soLoc > 0 && ` (${soLoc})`}
+          </button>
+        </div>
+        <div className="no-scrollbar -mx-2 flex gap-1.5 overflow-x-auto px-2">
+          {TT_DIEN_THOAI.map((k) => (
+            <button key={k} onClick={() => setTt(k)} aria-pressed={tt === k} className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm ${tt === k ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white text-slate-700'}`}>{k ? TEN_TRANG_THAI[k] : 'Tất cả'}</button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 px-1">
+          <p className="min-w-0 flex-1 text-sm text-slate-600">{tomTat} · <b className="tabular-nums text-slate-800">{dinhDangTien(tong)} đ</b></p>
+          {loc.length > 0 && <button className="btn shrink-0" onClick={() => (dangChon ? thoiChon() : setDangChon(true))}>{dangChon ? 'Thôi chọn' : 'Chọn'}</button>}
+        </div>
+
+        <DanhSachDienThoai ds={loc} onMo={onMo} dangChon={dangChon} chon={chon} onChon={doiChon} />
+
+        {dangChon && (
+          <div className="fixed inset-x-0 bottom-0 z-30 space-y-2 border-t border-slate-200 bg-white px-3 pt-3 shadow-[0_-4px_12px_rgb(0_0_0/0.08)]" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span><b>Đã chọn {daChon.length}</b> · {dinhDangTien(daChon.reduce((s, l) => s + thuLao(l), 0))} đ</span>
+              <button className="min-h-10 px-2 font-medium text-teal-700" onClick={() => setChon(tatCaChon ? new Set() : new Set(loc.map((l) => l.id)))}>{tatCaChon ? 'Bỏ hết' : 'Chọn hết'}</button>
+            </div>
+            <label className="flex items-center justify-between gap-2 text-sm">Ngày nhận tiền <input type="date" className="inp !w-44" value={ngayTT} onChange={(e) => setNgayTT(e.target.value)} /></label>
+            <div className="flex gap-2">
+              <button className="btn !py-2.5" onClick={thoiChon}>Huỷ</button>
+              <button className="btn-primary flex-1 !py-2.5" disabled={!chuaNhan.length} onClick={() => void danhDauDaTT()}>✓ Đã nhận tiền{chuaNhan.length > 0 && ` (${chuaNhan.length} lớp)`}</button>
+            </div>
+          </div>
+        )}
+
+        {moLoc && (
+          <BangDuoi tieuDe="Lọc danh sách" onDong={() => setMoLoc(false)}>
+            <div className="space-y-3">
+              <label className="block">
+                <span className="lbl">Năm</span>
+                <select className="inp" value={nam} onChange={(e) => setNam(e.target.value)}>
+                  <option value="">Tất cả</option>
+                  {[...new Set([...(nam ? [nam] : []), ...cacNam])].sort().reverse().map((n) => <option key={n}>{n}</option>)}
+                </select>
+              </label>
+              <label className="block">
+                <span className="lbl">Đối tác</span>
+                <select className="inp" value={doiTac} onChange={(e) => setDoiTac(e.target.value)}>
+                  <option value="">Tất cả</option>
+                  {cacDoiTac.map((n) => <option key={n}>{n}</option>)}
+                </select>
+              </label>
+              <label className="block">
+                <span className="lbl">Người liên hệ</span>
+                <select className="inp" value={lienHe} onChange={(e) => setLienHe(e.target.value)}>
+                  <option value="">Tất cả</option>
+                  {cacLienHe.map((n) => <option key={n}>{n}</option>)}
+                </select>
+              </label>
+              <div className="flex gap-2">
+                <button className="btn flex-1 !py-2.5" onClick={() => { setNam(homNay().slice(0, 4)); setDoiTac(''); setLienHe('') }}>Xoá lọc</button>
+                <button className="btn-primary flex-1 !py-2.5" onClick={() => setMoLoc(false)}>Xem {tomTat}</button>
+              </div>
+              <button className="btn w-full !py-2.5" onClick={xuatCsv}>⬇ Xuất Excel (CSV) theo bộ lọc</button>
+            </div>
+          </BangDuoi>
+        )}
+      </div>
+    )
   }
 
   return (
@@ -142,7 +232,7 @@ export default function DanhSach({ ds, onMo, locBanDau }: { ds: LopGiang[]; onMo
                   <input
                     type="checkbox"
                     checked={chon.has(l.id)}
-                    onChange={() => setChon((s) => { const n = new Set(s); if (n.has(l.id)) n.delete(l.id); else n.add(l.id); return n })}
+                    onChange={() => doiChon(l.id)}
                   />
                 </td>
                 <td className="whitespace-nowrap p-2">
