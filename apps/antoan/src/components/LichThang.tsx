@@ -28,7 +28,7 @@ function DaiCa({ ca }: { ca: Record<Ca, BanCa> }) {
 }
 
 /** Một lớp trong khung "ngày được chọn": đủ thông tin, tên khách hàng không bị cắt */
-function TheLopNgay({ l, onMo, coNgay = false, ngay }: { l: LopGiang; onMo: (l: LopGiang) => void; coNgay?: boolean; /** ngày đang xem: lịch công việc hiện task của ngày này, tick / thêm là lưu luôn */ ngay?: string }) {
+export function TheLopNgay({ l, onMo, coNgay = false, ngay }: { l: LopGiang; onMo: (l: LopGiang) => void; coNgay?: boolean; /** ngày đang xem: lịch công việc hiện task của ngày này, tick / thêm là lưu luôn */ ngay?: string }) {
   const tt = trangThai(l)
   const hn = homNay()
   const tenNgay = l.ngay === hn ? 'Hôm nay' : l.ngay === congNgay(hn, 1) ? 'Mai' : `${thu(l.ngay)} ${ngayVN(l.ngay, false)}`
