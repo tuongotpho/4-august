@@ -93,6 +93,20 @@ h1 { font-size: 20px; margin: 0; }
 .nhan-tag.canh-bao { background: var(--canh-bao); font-weight: 700; }
 .trong { text-align: center; padding: 48px 16px; background: var(--the); border: 1px dashed var(--vien); border-radius: 10px; }
 
+/* Sổ quỹ: sắp xếp, chọn nhiều dòng */
+.thanh-so, .thanh-chon { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.thanh-chon { position: sticky; top: 0; z-index: 3; padding: 8px 12px; background: var(--the); border: 1px solid var(--chinh); border-radius: 10px; }
+.thanh-chon .day { flex: 1; }
+.nut-xep { border: none; background: none; padding: 0; font-size: 12px; font-weight: 600; color: inherit; white-space: nowrap; }
+.nut-xep.chon { color: var(--chinh); }
+.o-tick { width: 32px; }
+.so-quy tbody tr.da-chon { background: color-mix(in srgb, var(--chinh) 14%, var(--the)); }
+.them-nhom { display: flex; gap: 8px; }
+.them-nhom input { flex: 1; min-width: 0; }
+.ds-nhom { list-style: none; margin: 0; padding: 0; max-height: 45vh; overflow-y: auto; }
+.ds-nhom li { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--vien); }
+.luu-y { margin: 0; padding: 8px 12px; background: var(--canh-bao); border-radius: 6px; font-size: 13px; }
+
 /* Form */
 .phu { position: fixed; inset: 0; background: rgb(0 0 0 / .4); display: flex; align-items: flex-start; justify-content: center; padding: 5vh 16px; overflow: auto; z-index: 10; }
 .hop { background: var(--the); border-radius: 12px; padding: 20px; width: 100%; max-width: 560px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -260,9 +274,16 @@ button.lien-ket { border: none; background: none; text-align: left; color: var(-
     grid-template-areas: 'ngay tien' 'nd nd' 'nhan ton';
     background: var(--the); border: 1px solid var(--vien); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
   }
+  .thanh-so select { flex: 1 1 100%; }
+  .thanh-so button, .thanh-chon button { flex: 1 0 40%; }
+  .thanh-chon b { margin-left: auto; }
+  .thanh-so select, .thanh-so button, .thanh-chon button, .them-nhom button { min-height: 44px; }
+  .the-dt.dang-chon tr { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'tick ngay tien' 'tick nd nd' 'tick nhan ton'; }
+  .the-dt .o-tick { grid-area: tick; align-self: center; width: auto; }
+  .o-tick input { width: 20px; height: 20px; }
   .the-dt td { display: block; padding: 0; border: none; text-align: left; }
   .the-dt td:is(.an-dt, :empty) { display: none; }
-  .so-quy.the-dt tbody tr:hover { background: var(--the); }
+  .so-quy.the-dt tbody tr:not(.da-chon):hover { background: var(--the); }
   .so-quy.the-dt tbody tr:active { background: color-mix(in srgb, var(--chinh) 10%, var(--the)); }
   .the-dt .ngay { grid-area: ngay; font-size: 12px; color: var(--phu); align-self: center; }
   .the-dt .noi-dung { grid-area: nd; overflow-wrap: anywhere; }

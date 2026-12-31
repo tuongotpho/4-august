@@ -13,6 +13,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import type { MauNhap } from './mau_nhap.js';
+import { chuanNhomRieng, type NhomRieng } from './nhom.js';
 import type { DataStore, NhatKyAI, PhienAI } from './store.js';
 import type { GiaoDich } from './types.js';
 
@@ -92,6 +93,28 @@ export class FirestoreStore implements DataStore {
       viec.slice(i, i + 450).forEach((f) => f(b));
       await b.commit();
     }
+  }
+
+  async doiNhom(thayDoi: { id: string; nhom: string }[]) {
+    const capNhat = Date.now();
+    for (let i = 0; i < thayDoi.length; i += 450) {
+      const b = writeBatch(this.db);
+      for (const { id, nhom } of thayDoi.slice(i, i + 450)) b.update(doc(this.col(), id), { nhom, capNhat });
+      await b.commit();
+    }
+  }
+
+  /** Nhóm tự tạo: users/{uid}/cai_dat/nhom { thu: [...], chi: [...] } */
+  private docNhom() {
+    return doc(this.db, 'users', this.uid, 'cai_dat', 'nhom');
+  }
+
+  theoDoiNhom(cb: (r: NhomRieng) => void) {
+    return onSnapshot(this.docNhom(), (snap) => cb(chuanNhomRieng(snap.data())));
+  }
+
+  async luuNhom(r: NhomRieng) {
+    await setDoc(this.docNhom(), r);
   }
 
   /** Mẫu nhập để chung một tài liệu: users/{uid}/cai_dat/mau_nhap { ds: [...] } */

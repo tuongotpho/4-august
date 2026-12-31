@@ -1,4 +1,5 @@
 import type { MauNhap } from './mau_nhap.js';
+import type { NhomRieng } from './nhom.js';
 import type { GiaoDich } from './types.js';
 
 /** Lớp lưu trữ chung — giao diện chỉ gọi qua đây. */
@@ -12,6 +13,11 @@ export interface DataStore {
   /** Danh sách mẫu nhập nhanh; null = chưa tùy chỉnh (dùng mẫu mặc định). */
   theoDoiMau(cb: (ds: MauNhap[] | null) => void): () => void;
   luuMau(ds: MauNhap[] | null): Promise<void>;
+  /** Sửa nhóm nhiều giao dịch một lần — chỉ ghi ô nhóm, các ô khác giữ nguyên. */
+  doiNhom(thayDoi: { id: string; nhom: string }[]): Promise<void>;
+  /** Nhóm thu / chi người dùng tự tạo. */
+  theoDoiNhom(cb: (r: NhomRieng) => void): () => void;
+  luuNhom(r: NhomRieng): Promise<void>;
   /** Kết nối AI (MCP) — chỉ có khi lưu trên Firebase. */
   ai?: {
     theoDoiPhien(cb: (ds: PhienAI[]) => void): () => void;

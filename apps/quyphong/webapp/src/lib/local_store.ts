@@ -1,14 +1,17 @@
 import type { MauNhap } from './mau_nhap.js';
+import { chuanNhomRieng, type NhomRieng } from './nhom.js';
 import type { DataStore } from './store.js';
 import type { GiaoDich } from './types.js';
 
 const KHOA = 'quy-ktat:giao-dich';
 const KHOA_MAU = 'quy-ktat:mau-nhap';
+const KHOA_NHOM = 'quy-ktat:nhom';
 
 /** Lưu trong trình duyệt (dùng khi chưa cấu hình Firebase). */
 export class LocalStore implements DataStore {
   private nghe = new Set<(ds: GiaoDich[]) => void>();
   private ngheMau = new Set<(ds: MauNhap[] | null) => void>();
+  private ngheNhom = new Set<(r: NhomRieng) => void>();
 
   constructor(private kho: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {}
 
@@ -45,6 +48,30 @@ export class LocalStore implements DataStore {
     const ids = new Set(moi.map((g) => g.id));
     const cu = thayThe ? [] : this.doc().filter((g) => !ids.has(g.id));
     this.ghi([...cu, ...moi]);
+  }
+
+  async doiNhom(thayDoi: { id: string; nhom: string }[]) {
+    const moi = new Map(thayDoi.map((x) => [x.id, x.nhom]));
+    this.ghi(this.doc().map((g) => (moi.has(g.id) ? { ...g, nhom: moi.get(g.id)!, capNhat: Date.now() } : g)));
+  }
+
+  private docNhom(): NhomRieng {
+    try {
+      return chuanNhomRieng(JSON.parse(this.kho.getItem(KHOA_NHOM) ?? 'null'));
+    } catch {
+      return chuanNhomRieng(null);
+    }
+  }
+
+  theoDoiNhom(cb: (r: NhomRieng) => void) {
+    this.ngheNhom.add(cb);
+    cb(this.docNhom());
+    return () => void this.ngheNhom.delete(cb);
+  }
+
+  async luuNhom(r: NhomRieng) {
+    this.kho.setItem(KHOA_NHOM, JSON.stringify(r));
+    for (const cb of this.ngheNhom) cb(r);
   }
 
   private docMau(): MauNhap[] | null {

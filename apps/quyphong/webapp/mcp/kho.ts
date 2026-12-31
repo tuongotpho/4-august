@@ -2,6 +2,7 @@
 // (src/lib/firestore_store.ts), nên thứ AI ghi thì web app thấy ngay và ngược lại.
 //
 //   users/{uid}/giao_dich/{id}       từng giao dịch (không có ô id, id là tên tài liệu)
+//   users/{uid}/cai_dat/nhom         { thu, chi } — nhóm người dùng tự tạo
 //   users/{uid}/cai_dat/mau_nhap     { ds: MauNhap[] } — chưa có = dùng mẫu mặc định
 // Thêm 2 nhánh riêng cho AI (vẫn nằm trong users/{uid}, luật phân quyền cũ đã bao):
 //   users/{uid}/phienAI/{maPhien}    mỗi máy / ứng dụng AI đã được cho phép — xoá = thu hồi
@@ -9,6 +10,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { MAU_MAC_DINH, type MauNhap } from '../src/lib/mau_nhap.js';
+import { chuanNhomRieng } from '../src/lib/nhom.js';
 import type { GiaoDich } from '../src/lib/types.js';
 import type { DuLieu } from './congCu.js';
 import type { FirebaseNguoiDung } from './firebaseRest.js';
@@ -16,13 +18,15 @@ import type { FirebaseNguoiDung } from './firebaseRest.js';
 const goc = (fb: FirebaseNguoiDung) => `users/${fb.uid}`;
 
 export async function taiDuLieu(fb: FirebaseNguoiDung): Promise<DuLieu> {
-  const [gd, mau] = await Promise.all([
+  const [gd, mau, nhom] = await Promise.all([
     fb.docBoSuuTap<GiaoDich>(`${goc(fb)}/giao_dich`),
     fb.docTaiLieu<{ ds?: MauNhap[] }>(`${goc(fb)}/cai_dat/mau_nhap`),
+    fb.docTaiLieu(`${goc(fb)}/cai_dat/nhom`),
   ]);
   return {
     giaoDich: gd.map(({ _id, ...g }) => ({ ...(g as GiaoDich), id: _id })),
     mau: Array.isArray(mau?.ds) ? mau.ds : MAU_MAC_DINH,
+    nhomRieng: chuanNhomRieng(nhom),
   };
 }
 

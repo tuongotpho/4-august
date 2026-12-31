@@ -111,6 +111,10 @@ describe.skipIf(!coEmu)('MCP quyphong trên emulator', () => {
     expect((await congCu('them_giao_dich', { mau: 'Sinh nhật', noi_dung: 'Sinh nhật sếp Nam', so_tien: 3_000_000, ngay: '2026-10-10' })).kq.da_ghi).toBe(false);
     // Nhóm sai -> báo lỗi
     expect((await congCu('them_giao_dich', { loai: 'thu', noi_dung: 'x', so_tien: 1, nhom: 'Sinh nhật' })).loi).toBe(true);
+    // Nhóm người dùng tự tạo trên web app: AI thấy và dùng được
+    expect((await congCu('them_giao_dich', { loai: 'thu', noi_dung: 'x', so_tien: 1, nhom: 'Tài trợ' })).loi).toBe(true);
+    await a.store.luuNhom({ thu: ['Tài trợ'], chi: [] });
+    expect((await congCu('tong_quan')).kq.nhom_thu).toContain('Tài trợ');
 
     // Web app thấy ngay
     const webThay = await cho<GiaoDich[]>((cb) => a.store.theoDoi(cb), (x) => x.length === 3);
