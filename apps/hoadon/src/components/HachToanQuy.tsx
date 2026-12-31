@@ -3,7 +3,7 @@ import { fmtDate } from '../lib/dates'
 import { bao, hoi } from '../lib/dialog'
 import type { Quy } from '../lib/hooks'
 import { formatMoney } from '../lib/numberToWords'
-import { canHachToan, goiYGan, khoanGanDuoc, khoanThuMoi, lechQuy, maKhoanThu, type KhoanThu, type ViecQuy } from '../lib/quy'
+import { boQuaQuy, canHachToan, goiYGan, khoanGanDuoc, khoanThuMoi, lechQuy, maKhoanThu, type KhoanThu, type ViecQuy } from '../lib/quy'
 import { statusOf, totalOf } from '../lib/status'
 import { soQuy } from '../lib/store'
 import type { Dossier } from '../lib/types'
@@ -16,7 +16,8 @@ const tenKhoan = (k: KhoanThu) => `${fmtDate(k.ngay ?? '') || 'không ngày'} ·
 export function NhanQuy({ d, quy, tatCa, onMo }: { d: Dossier; quy: Quy; tatCa: Dossier[]; onMo: () => void }) {
   if (!quy.ds) return null
   const k = quy.banDo.get(d.id)
-  if (!k && !canHachToan(d, quy.banDo)) return null
+  const boQua = boQuaQuy(d, quy.banDo)
+  if (!k && !boQua && !canHachToan(d, quy.banDo)) return null
   const lech = lechQuy(d, quy.banDo, tatCa)
   const bam = (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -31,6 +32,10 @@ export function NhanQuy({ d, quy, tatCa, onMo }: { d: Dossier; quy: Quy; tatCa: 
     >
       {lech ? '⚠ Lệch quỹ' : '✓ Đã vào quỹ'}
     </button>
+  ) : boQua ? (
+    <button type="button" onClick={bam} title="Đã đánh dấu không cần hạch toán — bấm để đổi lại" className="whitespace-nowrap text-xs text-slate-400 hover:underline">
+      Không vào quỹ
+    </button>
   ) : (
     <button type="button" onClick={bam} className="whitespace-nowrap text-xs text-blue-600 hover:underline">
       Hạch toán vào quỹ
@@ -39,7 +44,7 @@ export function NhanQuy({ d, quy, tatCa, onMo }: { d: Dossier; quy: Quy; tatCa: 
 }
 
 /** Hộp hạch toán các hồ sơ đã chọn thành khoản thu bên Quỹ phòng; hồ sơ đã vào quỹ thì xem / bỏ hạch toán. */
-export default function HachToanQuy({ ds, tatCa, quy, onClose, onXong }: { ds: Dossier[]; tatCa: Dossier[]; quy: Quy; onClose: () => void; onXong?: () => void }) {
+export default function HachToanQuy({ ds, tatCa, quy, luu, onClose, onXong }: { ds: Dossier[]; tatCa: Dossier[]; quy: Quy; luu: (d: Dossier) => void | Promise<void>; onClose: () => void; onXong?: () => void }) {
   const [sua, setSua] = useState<Record<string, Partial<KhoanThu>>>({}) // chỗ người dùng sửa so với điền sẵn
   const [chonGan, setChonGan] = useState<Record<string, string>>({})
   const [bo, setBo] = useState<Set<string>>(new Set())
@@ -49,6 +54,7 @@ export default function HachToanQuy({ ds, tatCa, quy, onClose, onXong }: { ds: D
   const khoan = quy.ds ?? []
   const can = ds.filter((d) => canHachToan(d, quy.banDo))
   const daVao = ds.filter((d) => quy.banDo.has(d.id))
+  const khongCan = ds.filter((d) => boQuaQuy(d, quy.banDo))
   const chuaTt = ds.filter((d) => statusOf(d) !== 'daTt' && !quy.banDo.has(d.id)).length
   const goiY = useMemo(() => goiYGan(ds.filter((d) => canHachToan(d, quy.banDo)), quy.ds ?? []), [ds, quy])
 
@@ -68,7 +74,7 @@ export default function HachToanQuy({ ds, tatCa, quy, onClose, onXong }: { ds: D
       await viec()
     } catch (e) {
       const { code, message } = e as { code?: string; message: string }
-      setLoi(code === 'unavailable' ? 'Không có mạng — chưa ghi gì vào quỹ, thử lại sau.' : code ? `Quỹ phòng không ghi được (${code}).` : message)
+      setLoi(code === 'unavailable' ? 'Không có mạng — chưa ghi vào quỹ, thử lại sau.' : code ? `Không ghi được (${code}).` : message)
     } finally {
       setDangLuu(false)
     }
@@ -90,6 +96,24 @@ export default function HachToanQuy({ ds, tatCa, quy, onClose, onXong }: { ds: D
           .filter(Boolean)
           .join('\n'),
       )
+    })
+
+  async function danhDauKhongCan() {
+    const ok = await hoi(
+      `Đánh dấu ${lam.length} hồ sơ đang tick là KHÔNG cần hạch toán?\nKhông ghi gì vào Quỹ phòng, chỉ đưa ra khỏi danh sách chờ. Đổi lại được bất cứ lúc nào.`,
+      { okLabel: 'Đánh dấu' },
+    )
+    if (!ok) return
+    await chay(async () => {
+      for (const { d } of lam) await luu({ ...d, khongVaoQuy: true })
+      onClose()
+      onXong?.()
+    })
+  }
+
+  const duaLai = (xs: Dossier[]) =>
+    chay(async () => {
+      for (const d of xs) await luu({ ...d, khongVaoQuy: false })
     })
 
   async function boHachToan(d: Dossier, k: KhoanThu) {
@@ -187,13 +211,27 @@ export default function HachToanQuy({ ds, tatCa, quy, onClose, onXong }: { ds: D
             )
           })}
 
+          {khongCan.length > 0 && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+              {khongCan.length === 1 ? <>"{ten(khongCan[0])}"</> : <b>{khongCan.length} hồ sơ</b>} đã đánh dấu không cần hạch toán.{' '}
+              <button className="text-xs text-blue-600 hover:underline" disabled={dangLuu} onClick={() => duaLai(khongCan)}>
+                Đưa lại vào danh sách chờ
+              </button>
+            </div>
+          )}
+
           {chuaTt > 0 && <p className="text-xs text-slate-500">Bỏ qua {chuaTt} hồ sơ chưa được kế toán thanh toán.</p>}
         </div>
 
         <div className="border-t border-slate-200 px-5 py-3">
           {loi && <p className="mb-2 text-sm text-red-700">{loi}</p>}
           {thieu > 0 && <p className="mb-2 text-xs text-red-700">{thieu} khoản còn thiếu ngày, nội dung hoặc số tiền.</p>}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            {can.length > 0 && (
+              <button className="btn mr-auto" onClick={danhDauKhongCan} disabled={!quy.ds || !lam.length || dangLuu}>
+                Không cần hạch toán
+              </button>
+            )}
             <button className="btn" onClick={onClose} disabled={dangLuu}>Đóng</button>
             {can.length > 0 && (
               <button className="btn-primary" onClick={ghi} disabled={!quy.ds || !lam.length || thieu > 0 || dangLuu}>

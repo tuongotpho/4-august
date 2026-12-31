@@ -244,7 +244,7 @@ Anh có chắc vẫn xuất tờ trình / đề nghị thanh toán?`,
         </button>
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLOR[st]}`}>{STATUS_LABEL[st]}</span>
         {tatCa && <NhanQuy d={d} quy={quy} tatCa={tatCa.map((x) => (x.id === d.id ? d : x))} onMo={() => setHachToan(true)} />}
-        {hachToan && <HachToanQuy ds={[d]} tatCa={(tatCa ?? []).map((x) => (x.id === d.id ? d : x))} quy={quy} onClose={() => setHachToan(false)} />}
+        {hachToan && <HachToanQuy ds={[d]} tatCa={(tatCa ?? []).map((x) => (x.id === d.id ? d : x))} quy={quy} luu={update} onClose={() => setHachToan(false)} />}
         <span className="text-xs text-slate-400">{saved ? '✓ Đã lưu' : 'Đang lưu…'}</span>
         {ke && ke.tong > 1 && (
           <span className="ml-auto inline-flex items-center gap-1 text-xs text-slate-500">

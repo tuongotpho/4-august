@@ -314,6 +314,7 @@ Không lấy lại được (trừ khi có bản sao lưu .zip).`,
             ))}
             <option value="chuaQuy">Đã thanh toán, chưa vào quỹ{banDoQuy ? ` (${soChuaQuy})` : ''}</option>
             <option value="daQuy">Đã vào quỹ</option>
+            <option value="boQuaQuy">Không cần vào quỹ</option>
           </select>
           <select
             className="inp w-auto"
@@ -451,7 +452,7 @@ Không lấy lại được (trừ khi có bản sao lưu .zip).`,
 
       {suaNgay && <SuaNgayHangLoat ids={[...chon]} onClose={() => setSuaNgay(false)} />}
       {hachToan && (
-        <HachToanQuy ds={list.filter((d) => hachToan.includes(d.id))} tatCa={list} quy={quy} onClose={() => setHachToan(null)} onXong={() => setChon(new Set())} />
+        <HachToanQuy ds={list.filter((d) => hachToan.includes(d.id))} tatCa={list} quy={quy} luu={(d) => store.saveDossier({ ...d, updatedAt: Date.now() })} onClose={() => setHachToan(null)} onXong={() => setChon(new Set())} />
       )}
       {ganTag && <GanTagHangLoat ds={daChon} tatCa={list} onClose={() => setGanTag(false)} />}
       {lichTuan && (

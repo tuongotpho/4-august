@@ -68,6 +68,7 @@ export interface Dossier {
   hinhThucTt: string // Chuyển khoản / Tiền mặt
   hoSoCu: boolean // hóa đơn cũ nhập vào kho: chỉ cần tiền + đã/chưa thanh toán, không bắt buộc tờ trình/TK
   tags: string[] // hashtag công việc: KHCN, CBM, SCL… (xem lib/hashtag.ts) — để thống kê theo loại việc
+  khongVaoQuy?: boolean // người dùng đánh dấu không cần hạch toán vào Quỹ phòng (hóa đơn cũ, đã ghi quỹ cách khác)
   createdAt: number
   updatedAt: number
 }

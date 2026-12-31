@@ -33,6 +33,13 @@ describe('hạch toán hóa đơn vào quỹ', () => {
     expect(locHoSo(ds, { ...LOC_MAC_DINH, trangThai: 'chuaQuy' })).toEqual([])
   })
 
+  it('đánh dấu không cần hạch toán: ra khỏi danh sách chờ, đổi lại được; đã gắn khoản thu thì vẫn là đã vào quỹ', () => {
+    const quy = banDoQuy([thu('k', 200, { hoaDon: { b: 200 } })])
+    const ds = [hs('a', 100, { khongVaoQuy: true }), hs('b', 200, { khongVaoQuy: true }), hs('c', 300, { khongVaoQuy: false }), hs('d', 1, { khongVaoQuy: true, ngayKeToanTt: '' })]
+    const loc = (trangThai: 'chuaQuy' | 'daQuy' | 'boQuaQuy') => locHoSo(ds, { ...LOC_MAC_DINH, trangThai }, quy).map((d) => d.id)
+    expect([loc('chuaQuy'), loc('daQuy'), loc('boQuaQuy')]).toEqual([['c'], ['b'], ['a']])
+  })
+
   it('báo lệch khi đổi tiền hoặc bỏ thanh toán; sửa số trong quỹ cho khớp thì hết báo; nhận một phần không báo', () => {
     const a = hs('a', 100_000)
     const b = hs('b', 50_000)

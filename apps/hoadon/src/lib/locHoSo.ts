@@ -1,11 +1,11 @@
 import { chuanTag, KHONG_TAG } from './hashtag.js'
-import { canHachToan, type BanDoQuy } from './quy.js'
+import { boQuaQuy, canHachToan, type BanDoQuy } from './quy.js'
 import { firstInvoiceDate, statusOf, totalOf, type StatusKey } from './status.js'
 import { tinhHoSo } from './tinh.js'
 import type { Dossier } from './types.js'
 
 /** Bộ lọc danh sách hồ sơ (màn Hồ sơ thanh toán). */
-export type LocTrangThai = StatusKey | 'all' | 'chuaXong' | 'cu' | 'chuaQuy' | 'daQuy'
+export type LocTrangThai = StatusKey | 'all' | 'chuaXong' | 'cu' | 'chuaQuy' | 'daQuy' | 'boQuaQuy'
 export interface BoLoc {
   trangThai: LocTrangThai
   tag: string | null // mã tag, hoặc KHONG_TAG = hồ sơ chưa gắn tag
@@ -37,13 +37,14 @@ function chuTimKiem(d: Dossier): string {
   )
 }
 
-/** quy: sổ Quỹ phòng (chưa có thì hai mục lọc theo quỹ không ra hồ sơ nào). */
+/** quy: sổ Quỹ phòng (chưa có thì các mục lọc theo quỹ không ra hồ sơ nào). */
 export function hopTrangThai(d: Dossier, t: LocTrangThai, quy?: BanDoQuy): boolean {
   const s = statusOf(d)
   if (t === 'all') return true
   if (t === 'chuaXong') return s !== 'daTt'
   if (t === 'cu') return d.hoSoCu
   if (t === 'chuaQuy') return !!quy && canHachToan(d, quy)
+  if (t === 'boQuaQuy') return !!quy && boQuaQuy(d, quy)
   if (t === 'daQuy') return !!quy?.has(d.id)
   return s === t
 }

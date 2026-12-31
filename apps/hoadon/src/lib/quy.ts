@@ -38,7 +38,10 @@ export function banDoQuy(ds: KhoanThu[]): BanDoQuy {
   return m
 }
 
-export const canHachToan = (d: Dossier, quy: BanDoQuy) => statusOf(d) === 'daTt' && !quy.has(d.id)
+export const canHachToan = (d: Dossier, quy: BanDoQuy) => statusOf(d) === 'daTt' && !d.khongVaoQuy && !quy.has(d.id)
+
+/** Đã đánh dấu "không cần hạch toán" (đã gắn khoản thu thì khoản thu thắng). */
+export const boQuaQuy = (d: Dossier, quy: BanDoQuy) => statusOf(d) === 'daTt' && !!d.khongVaoQuy && !quy.has(d.id)
 
 /** Hồ sơ đã vào quỹ mà nay khác lúc hạch toán -> câu báo; khớp -> ''. */
 export function lechQuy(d: Dossier, quy: BanDoQuy, tatCa: Dossier[]): string {
