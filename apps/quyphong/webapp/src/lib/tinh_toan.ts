@@ -155,6 +155,13 @@ export function xuatCsv(ds: DongSo[]): string {
 }
 
 /** Kiểm tra & làm sạch dữ liệu nhập từ file JSON. */
+/** Mối nối với hồ sơ bên app Hoá đơn — giữ lại khi nhập từ bản sao lưu. */
+function docHoaDon(v: unknown): Record<string, number> | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const cap = Object.entries(v).filter((x): x is [string, number] => typeof x[1] === 'number');
+  return cap.length ? Object.fromEntries(cap) : undefined;
+}
+
 export function docJson(raw: unknown): GiaoDich[] {
   if (!Array.isArray(raw)) throw new Error('File phải là một mảng giao dịch');
   return raw.map((r, i) => {
@@ -175,6 +182,7 @@ export function docJson(raw: unknown): GiaoDich[] {
       nhom: s(o.nhom) || 'Khác',
       nguon: s(o.nguon) || undefined,
       hoanCho: s(o.hoanCho) || undefined,
+      hoaDon: docHoaDon(o.hoaDon),
     };
   });
 }

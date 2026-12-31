@@ -7,7 +7,7 @@ import SummaryPage from './components/SummaryPage'
 import TemplatesPage from './components/TemplatesPage'
 import { MO_CAI_DAT, QUA_CONG, TRANG_CHU, veTrangChuDangNhap } from './lib/cong'
 import { taiBoDocPdf } from './lib/dossierOps'
-import { CHUA_DANG_NHAP, setStore } from './lib/store'
+import { CHUA_DANG_NHAP, setSoQuy, setStore } from './lib/store'
 
 type Tab = 'hoSo' | 'tongHop' | 'mau' | 'caiDat'
 
@@ -30,16 +30,18 @@ export default function App() {
 
   useEffect(() => {
     let unsub = () => {}
-    fb().then(({ onUser, storeFor }) => {
+    fb().then(({ onUser, soQuyFor, storeFor }) => {
       // Firebase (cần để đăng nhập) tải trước; xong mới tải nền các phần nặng khác.
       // Tải sẵn: web có cập nhật giữa chừng thì trang đang mở vẫn đọc được PDF, xuất được Word
       for (const tai of [taiBoDocPdf, () => import('./lib/docx'), () => import('./lib/backup'), () => import('./lib/ruiRoExcel')]) tai().catch(() => {})
       unsub = onUser((u) => {
         if (u) {
           setStore(storeFor(u))
+          setSoQuy(soQuyFor(u))
           setMode({ kind: 'cloud', user: u })
         } else {
           setStore(CHUA_DANG_NHAP)
+          setSoQuy(null)
           setMode({ kind: 'login' }) // bắt buộc đăng nhập: dữ liệu luôn cất trên mạng
         }
       })

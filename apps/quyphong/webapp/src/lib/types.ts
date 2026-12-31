@@ -18,6 +18,8 @@ export interface GiaoDich {
   nguon?: string;
   /** Dòng này trả / hoàn lại khoản ứng có id này (xem cong_no.ts). */
   hoanCho?: string;
+  /** App Hoá đơn ghi: { mã hồ sơ: tổng tiền HĐ lúc hạch toán } — khoản thu này là tiền của các hồ sơ đó. */
+  hoaDon?: Record<string, number>;
   capNhat?: number;
 }
 

@@ -55,6 +55,9 @@ describe('tính toán sổ quỹ', () => {
   it('nhập JSON: chặn dữ liệu sai, làm sạch trường', () => {
     expect(() => docJson({})).toThrow();
     expect(() => docJson([{ loai: 'x' }])).toThrow();
+    const [c, d] = docJson([{ loai: 'thu', hoaDon: { a: 5, b: 'x' } }, { loai: 'thu', hoaDon: [1] }]);
+    expect(c.hoaDon).toEqual({ a: 5 });
+    expect(d.hoaDon).toBeUndefined();
     const [g] = docJson([{ id: 'x', loai: 'thu', ngay: '05/01/2025', soTien: 1.6, hinhThuc: 'abc' }]);
     expect(g).toMatchObject({ id: 'x', ngay: null, soTien: 2, hinhThuc: '', nhom: 'Khác', daHoan: false });
   });
