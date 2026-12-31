@@ -1,10 +1,10 @@
-// Chỉ dùng phần ĐĂNG NHẬP của Firebase (project app-from-ai, cùng khoá với các app).
+// Đăng nhập Firebase (project app-from-ai, cùng khoá với các app). Trang "Hôm nay" (homNay/) dùng chung app này để ĐỌC dữ liệu.
 // Cùng tên miền + cùng khoá + app tên mặc định → phiên đăng nhập ở trang chủ được mọi app dưới /quy-phong/, /lich-giang/… dùng chung.
 
 import { initializeApp } from 'firebase/app'
 import { getAuth, getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth'
 
-const app = initializeApp({
+export const app = initializeApp({
   apiKey: 'AIzaSyCfCX-xKHVnvv2tEb_AVdxL_xvqnnSjgcQ',
   authDomain: 'app-from-ai.firebaseapp.com',
   projectId: 'app-from-ai',

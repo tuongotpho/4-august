@@ -1,17 +1,22 @@
 import type { User } from 'firebase/auth'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { DS_APP, duongVeHopLe, type AppCon } from './dsApp'
 import { dangNhap, dangXuat, ketQuaChuyenTrang, theoDoiNguoiDung } from './firebase'
 
 const BAN_QUYEN = '(C) August87 - 0982722036'
 
-type Tab = 'ungDung' | 'caiDat'
+// Tải riêng: người chỉ mở app con không phải tải phần đọc dữ liệu
+const HomNay = lazy(() => import('./homNay/HomNay'))
+
+type Tab = 'ungDung' | 'homNay' | 'caiDat'
+const HASH: Record<Tab, string> = { ungDung: '', homNay: '#hom-nay', caiDat: '#cai-dat' }
+const tabTuHash = (): Tab => (location.hash === HASH.caiDat ? 'caiDat' : location.hash === HASH.homNay ? 'homNay' : 'ungDung')
 
 export default function App() {
   // undefined = đang kiểm tra phiên đăng nhập
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [loi, setLoi] = useState('')
-  const [tab, setTab] = useState<Tab>(() => (location.hash === '#cai-dat' ? 'caiDat' : 'ungDung'))
+  const [tab, setTab] = useState<Tab>(tabTuHash)
 
   // App gửi về đây kèm ?ve= (vd link bot mở hồ sơ khi phiên đã hết) → đăng nhập xong mở lại đúng trang đó
   const [ve] = useState(() => duongVeHopLe(new URLSearchParams(location.search).get('ve')))
@@ -24,16 +29,16 @@ export default function App() {
   useEffect(() => {
     if (user && ve) location.replace(ve)
   }, [user, ve])
-  // Đổi #cai-dat trên thanh địa chỉ (không tải lại trang) cũng chuyển tab
+  // Đổi #cai-dat / #hom-nay trên thanh địa chỉ (không tải lại trang) cũng chuyển tab
   useEffect(() => {
-    const doi = () => setTab(location.hash === '#cai-dat' ? 'caiDat' : 'ungDung')
+    const doi = () => setTab(tabTuHash())
     window.addEventListener('hashchange', doi)
     return () => window.removeEventListener('hashchange', doi)
   }, [])
 
   const chonTab = (t: Tab) => {
     setTab(t)
-    history.replaceState(null, '', t === 'caiDat' ? '#cai-dat' : location.pathname)
+    history.replaceState(null, '', HASH[t] || location.pathname)
   }
 
   return (
@@ -45,6 +50,7 @@ export default function App() {
           {user && (
             <nav className="ml-4 hidden gap-1 sm:flex">
               <NutTab dang={tab === 'ungDung'} onClick={() => chonTab('ungDung')}>Ứng dụng</NutTab>
+              <NutTab dang={tab === 'homNay'} onClick={() => chonTab('homNay')}>Hôm nay</NutTab>
               <NutTab dang={tab === 'caiDat'} onClick={() => chonTab('caiDat')}>Cài đặt</NutTab>
             </nav>
           )}
@@ -77,6 +83,10 @@ export default function App() {
           </>
         ) : tab === 'ungDung' ? (
           <LuoiApp />
+        ) : tab === 'homNay' ? (
+          <Suspense fallback={<p className="text-sm text-slate-500">Đang mở…</p>}>
+            <HomNay uid={user.uid} />
+          </Suspense>
         ) : (
           <CaiDat user={user} />
         )}
@@ -90,6 +100,7 @@ export default function App() {
         // Điện thoại: thanh tab dưới đáy
         <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
           <NutTabDuoi dang={tab === 'ungDung'} onClick={() => chonTab('ungDung')}>Ứng dụng</NutTabDuoi>
+          <NutTabDuoi dang={tab === 'homNay'} onClick={() => chonTab('homNay')}>Hôm nay</NutTabDuoi>
           <NutTabDuoi dang={tab === 'caiDat'} onClick={() => chonTab('caiDat')}>Cài đặt</NutTabDuoi>
         </nav>
       )}
