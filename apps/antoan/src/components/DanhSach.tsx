@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { luuNhieuLop, taiFile } from '../lib/hooks'
 import { useDienThoai } from '../lib/manHinh'
+import { chiaNhanTien } from '../lib/tinh'
 import BangDuoi from './BangDuoi'
 import DanhSachDienThoai from './DanhSachDienThoai'
 import { DemTask } from './NhiemVu'
@@ -61,9 +62,13 @@ export default function DanhSach({ ds, onMo, locBanDau }: { ds: LopGiang[]; onMo
   const tatCaChon = loc.length > 0 && daChon.length === loc.length
 
   async function danhDauDaTT() {
-    const can = daChon.filter((l) => l.thanhToan !== 'da' && !l.congViec)
-    if (!can.length) return
-    if (!confirm(`Đánh dấu ĐÃ NHẬN TIỀN ${can.length} lớp (${dinhDangTien(can.reduce((s, l) => s + (l.chiPhi ?? 0), 0))} đ), ngày nhận ${ngayVN(ngayTT)}?`)) return
+    const { co: can, thieu } = chiaNhanTien(daChon)
+    if (!can.length) {
+      if (thieu.length) alert('Các lớp này chưa ghi thù lao — mở từng lớp để nhập trước.')
+      return
+    }
+    const boQua = thieu.length ? `\n\nBỏ qua ${thieu.length} lớp chưa ghi thù lao (nhập tiền trước rồi đánh dấu sau): ${thieu.slice(0, 5).map(tenLop).join(', ')}${thieu.length > 5 ? '…' : ''}` : ''
+    if (!confirm(`Đánh dấu ĐÃ NHẬN TIỀN ${can.length} lớp (${dinhDangTien(can.reduce((s, l) => s + (l.chiPhi ?? 0), 0))} đ), ngày nhận ${ngayVN(ngayTT)}?${boQua}`)) return
     await luuNhieuLop(can.map((l) => ({ ...l, thanhToan: 'da', ngayTT })))
     thoiChon()
   }
@@ -91,7 +96,7 @@ export default function DanhSach({ ds, onMo, locBanDau }: { ds: LopGiang[]; onMo
 
   if (dienThoai) {
     const soLoc = [doiTac, lienHe].filter(Boolean).length
-    const chuaNhan = daChon.filter((l) => l.thanhToan !== 'da' && !l.congViec)
+    const nhan = chiaNhanTien(daChon)
     return (
       <div className={`space-y-3 ${dangChon ? 'pb-32' : ''}`}>
         <div className="flex gap-2">
@@ -118,10 +123,11 @@ export default function DanhSach({ ds, onMo, locBanDau }: { ds: LopGiang[]; onMo
               <span><b>Đã chọn {daChon.length}</b> · {dinhDangTien(daChon.reduce((s, l) => s + thuLao(l), 0))} đ</span>
               <button className="min-h-10 px-2 font-medium text-teal-700" onClick={() => setChon(tatCaChon ? new Set() : new Set(loc.map((l) => l.id)))}>{tatCaChon ? 'Bỏ hết' : 'Chọn hết'}</button>
             </div>
+            {nhan.thieu.length > 0 && <p className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">{nhan.thieu.length} lớp chưa ghi thù lao sẽ bị bỏ qua — mở lớp để nhập tiền trước.</p>}
             <label className="flex items-center justify-between gap-2 text-sm">Ngày nhận tiền <input type="date" className="inp !w-44" value={ngayTT} onChange={(e) => setNgayTT(e.target.value)} /></label>
             <div className="flex gap-2">
               <button className="btn !py-2.5" onClick={thoiChon}>Huỷ</button>
-              <button className="btn-primary flex-1 !py-2.5" disabled={!chuaNhan.length} onClick={() => void danhDauDaTT()}>✓ Đã nhận tiền{chuaNhan.length > 0 && ` (${chuaNhan.length} lớp)`}</button>
+              <button className="btn-primary flex-1 !py-2.5" disabled={!nhan.co.length} onClick={() => void danhDauDaTT()}>✓ Đã nhận tiền{nhan.co.length > 0 && ` (${nhan.co.length} lớp)`}</button>
             </div>
           </div>
         )}

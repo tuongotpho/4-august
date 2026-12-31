@@ -30,6 +30,13 @@ export function congNo(ds: LopGiang[], bayGio = new Date()): NhomCongNo[] {
     .sort((a, b) => a.cuNhat.localeCompare(b.cuNhat))
 }
 
+/** Các lớp được chọn để đánh dấu đã nhận tiền: `co` = đánh dấu được; `thieu` = chưa ghi thù lao, phải nhập tiền trước
+ *  (đánh dấu luôn thì lớp mất khỏi công nợ mà không có số tiền). Bỏ lớp đã nhận tiền và lịch công việc. */
+export function chiaNhanTien(ds: LopGiang[]): { co: LopGiang[]; thieu: LopGiang[] } {
+  const can = ds.filter((l) => l.thanhToan !== 'da' && !l.congViec)
+  return { co: can.filter((l) => l.chiPhi !== null), thieu: can.filter((l) => l.chiPhi === null) }
+}
+
 export interface DongTongHop {
   khoa: string
   soLop: number
